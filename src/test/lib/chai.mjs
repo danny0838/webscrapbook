@@ -15,6 +15,7 @@ __export(utils_exports, {
   checkError: () => check_error_exports,
   compareByInspect: () => compareByInspect,
   eql: () => deep_eql_default,
+  events: () => events,
   expectTypes: () => expectTypes,
   flag: () => flag,
   getActual: () => getActual,
@@ -72,6 +73,9 @@ function compatibleConstructor(thrown, errorLike) {
 __name(compatibleConstructor, "compatibleConstructor");
 function compatibleMessage(thrown, errMatcher) {
   const comparisonString = typeof thrown === "string" ? thrown : thrown.message;
+  if (comparisonString === void 0) {
+    return false;
+  }
   if (isRegExp(errMatcher)) {
     return errMatcher.test(comparisonString);
   } else if (typeof errMatcher === "string") {
@@ -131,7 +135,10 @@ function type(obj) {
   if (obj === null) {
     return "null";
   }
-  const stringTag = obj[Symbol.toStringTag];
+  const stringTag = (
+    /** @type {Record<PropertyKey, unknown>} */
+    obj[Symbol.toStringTag]
+  );
   if (typeof stringTag === "string") {
     return stringTag;
   }
@@ -178,9 +185,13 @@ var AssertionError = _AssertionError;
 // lib/chai/utils/expectTypes.js
 function expectTypes(obj, types) {
   let flagMsg = flag(obj, "message");
-  let ssfi = flag(obj, "ssfi");
+  let ssfi = (
+    /** @type {Function} */
+    flag(obj, "ssfi")
+  );
   flagMsg = flagMsg ? flagMsg + ": " : "";
-  obj = flag(obj, "object");
+  obj = /** @type {object} */
+  flag(obj, "object");
   types = types.map(function(t) {
     return t.toLowerCase();
   });
@@ -694,8 +705,8 @@ __name(inspectHTML, "inspectHTML");
 
 // node_modules/loupe/lib/index.js
 var symbolsSupported = typeof Symbol === "function" && typeof Symbol.for === "function";
-var chaiInspect = symbolsSupported ? Symbol.for("chai/inspect") : "@@chai/inspect";
-var nodeInspect = Symbol.for("nodejs.util.inspect.custom");
+var chaiInspect = symbolsSupported ? /* @__PURE__ */ Symbol.for("chai/inspect") : "@@chai/inspect";
+var nodeInspect = /* @__PURE__ */ Symbol.for("nodejs.util.inspect.custom");
 var constructorMap = /* @__PURE__ */ new WeakMap();
 var stringTagMap = {};
 var baseTypesMap = {
@@ -923,11 +934,23 @@ function objDisplay(obj) {
   let str = inspect2(obj), type3 = Object.prototype.toString.call(obj);
   if (config.truncateThreshold && str.length >= config.truncateThreshold) {
     if (type3 === "[object Function]") {
-      return !obj.name || obj.name === "" ? "[Function]" : "[Function: " + obj.name + "]";
+      const objAsFunction = (
+        /** @type {Function} */
+        obj
+      );
+      return !objAsFunction.name || objAsFunction.name === "" ? "[Function]" : "[Function: " + objAsFunction.name + "]";
     } else if (type3 === "[object Array]") {
-      return "[ Array(" + obj.length + ") ]";
+      const objAsArray = (
+        /** @type {unknown[]} */
+        obj
+      );
+      return "[ Array(" + objAsArray.length + ") ]";
     } else if (type3 === "[object Object]") {
-      let keys = Object.keys(obj), kstr = keys.length > 2 ? keys.splice(0, 2).join(", ") + ", ..." : keys.join(", ");
+      const objAsObject = (
+        /** @type {Record<PropertyKey, unknown>} */
+        obj
+      );
+      let keys = Object.keys(objAsObject), kstr = keys.length > 2 ? keys.splice(0, 2).join(", ") + ", ..." : keys.join(", ");
       return "{ Object (" + kstr + ") }";
     } else {
       return str;
@@ -944,15 +967,20 @@ function getMessage2(obj, args) {
   let val = flag(obj, "object");
   let expected = args[3];
   let actual = getActual(obj, args);
-  let msg = negate ? args[2] : args[1];
+  let rawMsg = negate ? args[2] : args[1];
   let flagMsg = flag(obj, "message");
-  if (typeof msg === "function") msg = msg();
-  msg = msg || "";
-  msg = msg.replace(/#\{this\}/g, function() {
-    return objDisplay(val);
-  }).replace(/#\{act\}/g, function() {
-    return objDisplay(actual);
-  }).replace(/#\{exp\}/g, function() {
+  if (typeof rawMsg === "function") rawMsg = rawMsg();
+  const template = (
+    /** @type {string} */
+    rawMsg || ""
+  );
+  const msg = template.replace(/#\{(this|act|exp)\}/g, function(_, tag) {
+    if (tag === "this") {
+      return objDisplay(val);
+    }
+    if (tag === "act") {
+      return objDisplay(actual);
+    }
     return objDisplay(expected);
   });
   return flagMsg ? flagMsg + ": " + msg : msg;
@@ -960,15 +988,21 @@ function getMessage2(obj, args) {
 __name(getMessage2, "getMessage");
 
 // lib/chai/utils/transferFlags.js
-function transferFlags(assertion, object, includeAll) {
-  let flags = assertion.__flags || (assertion.__flags = /* @__PURE__ */ Object.create(null));
-  if (!object.__flags) {
-    object.__flags = /* @__PURE__ */ Object.create(null);
-  }
+function transferFlags(source, object, includeAll) {
+  const sourceWithFlags = (
+    /** @type {{__flags?: Record<PropertyKey, unknown>}} */
+    source
+  );
+  const objWithFlags = (
+    /** @type {{__flags?: Record<PropertyKey, unknown>}} */
+    object
+  );
+  let flags = sourceWithFlags.__flags || (sourceWithFlags.__flags = /* @__PURE__ */ Object.create(null));
+  const objFlags = objWithFlags.__flags || (objWithFlags.__flags = /* @__PURE__ */ Object.create(null));
   includeAll = arguments.length === 3 ? includeAll : true;
   for (let flag3 in flags) {
     if (includeAll || flag3 !== "object" && flag3 !== "ssfi" && flag3 !== "lockSsfi" && flag3 != "message") {
-      object.__flags[flag3] = flags[flag3];
+      objFlags[flag3] = flags[flag3];
     }
   }
 }
@@ -1394,9 +1428,9 @@ var _Assertion = class _Assertion {
    * - `eql`: This flag contains the deepEqual function to be used by the assertion.
    *
    * @param {unknown} obj target of the assertion
-   * @param {string} [msg] (optional) custom error message
-   * @param {Function} [ssfi] (optional) starting point for removing stack frames
-   * @param {boolean} [lockSsfi] (optional) whether or not the ssfi flag is locked
+   * @param {string=} msg (optional) custom error message
+   * @param {Function=} ssfi (optional) starting point for removing stack frames
+   * @param {boolean=} lockSsfi (optional) whether or not the ssfi flag is locked
    */
   constructor(obj, msg, ssfi, lockSsfi) {
     flag(this, "ssfi", ssfi || _Assertion);
@@ -1436,44 +1470,44 @@ var _Assertion = class _Assertion {
   }
   /**
    * @param {string} name
-   * @param {Function} fn
+   * @param {(...args: never) => unknown} fn
    */
   static addProperty(name, fn) {
     addProperty(this.prototype, name, fn);
   }
   /**
    * @param {string} name
-   * @param {Function} fn
+   * @param {(...args: never) => unknown} fn
    */
   static addMethod(name, fn) {
     addMethod(this.prototype, name, fn);
   }
   /**
    * @param {string} name
-   * @param {Function} fn
-   * @param {Function} chainingBehavior
+   * @param {(...args: never) => unknown} fn
+   * @param {(...args: never) => unknown} chainingBehavior
    */
   static addChainableMethod(name, fn, chainingBehavior) {
     addChainableMethod(this.prototype, name, fn, chainingBehavior);
   }
   /**
    * @param {string} name
-   * @param {Function} fn
+   * @param {(...args: never) => unknown} fn
    */
   static overwriteProperty(name, fn) {
     overwriteProperty(this.prototype, name, fn);
   }
   /**
    * @param {string} name
-   * @param {Function} fn
+   * @param {(...args: never) => unknown} fn
    */
   static overwriteMethod(name, fn) {
     overwriteMethod(this.prototype, name, fn);
   }
   /**
    * @param {string} name
-   * @param {Function} fn
-   * @param {Function} chainingBehavior
+   * @param {(...args: never) => unknown} fn
+   * @param {(...args: never) => unknown} chainingBehavior
    */
   static overwriteChainableMethod(name, fn, chainingBehavior) {
     overwriteChainableMethod(this.prototype, name, fn, chainingBehavior);
@@ -1512,7 +1546,6 @@ var _Assertion = class _Assertion {
       throw new AssertionError(
         msg,
         assertionErrorObjectProperties,
-        // @ts-expect-error Not sure what to do about these types yet
         config.includeStack ? this.assert : flag(this, "ssfi")
       );
     }
@@ -1537,6 +1570,23 @@ var _Assertion = class _Assertion {
 __name(_Assertion, "Assertion");
 var Assertion = _Assertion;
 
+// lib/chai/utils/events.js
+var events = new EventTarget();
+var _PluginEvent = class _PluginEvent extends Event {
+  /**
+   * @param {string} type
+   * @param {string} name
+   * @param {Function} fn
+   */
+  constructor(type3, name, fn) {
+    super(type3);
+    this.name = String(name);
+    this.fn = fn;
+  }
+};
+__name(_PluginEvent, "PluginEvent");
+var PluginEvent = _PluginEvent;
+
 // lib/chai/utils/isProxyEnabled.js
 function isProxyEnabled() {
   return config.useProxy && typeof Proxy !== "undefined" && typeof Reflect !== "undefined";
@@ -1560,6 +1610,7 @@ function addProperty(ctx, name, getter) {
     }, "propertyGetter"),
     configurable: true
   });
+  events.dispatchEvent(new PluginEvent("addProperty", name, getter));
 }
 __name(addProperty, "addProperty");
 
@@ -1567,7 +1618,7 @@ __name(addProperty, "addProperty");
 var fnLengthDesc = Object.getOwnPropertyDescriptor(function() {
 }, "length");
 function addLengthGuard(fn, assertionName, isChainable) {
-  if (!fnLengthDesc.configurable) return fn;
+  if (!(fnLengthDesc == null ? void 0 : fnLengthDesc.configurable)) return fn;
   Object.defineProperty(fn, "length", {
     get: /* @__PURE__ */ __name(function() {
       if (isChainable) {
@@ -1611,7 +1662,7 @@ function proxify(obj, nonChainableMethodName) {
       if (typeof property === "string" && config.proxyExcludedKeys.indexOf(property) === -1 && !Reflect.has(target, property)) {
         if (nonChainableMethodName) {
           throw Error(
-            "Invalid Chai property: " + nonChainableMethodName + "." + property + '. See docs for proper usage of "' + nonChainableMethodName + '".'
+            "Invalid Chai property: " + String(nonChainableMethodName) + "." + property + '. See docs for proper usage of "' + String(nonChainableMethodName) + '".'
           );
         }
         let suggestion = null;
@@ -1688,13 +1739,19 @@ function addMethod(ctx, name, method) {
     return newAssertion;
   }, "methodWrapper");
   addLengthGuard(methodWrapper, name, false);
-  ctx[name] = proxify(methodWrapper, name);
+  ctx[name] = proxify(
+    methodWrapper,
+    name
+  );
+  events.dispatchEvent(new PluginEvent("addMethod", name, method));
 }
 __name(addMethod, "addMethod");
 
 // lib/chai/utils/overwriteProperty.js
 function overwriteProperty(ctx, name, getter) {
-  let _get = Object.getOwnPropertyDescriptor(ctx, name), _super = /* @__PURE__ */ __name(function() {
+  let _get = Object.getOwnPropertyDescriptor(ctx, name);
+  let _super = /* @__PURE__ */ __name(function() {
+    return;
   }, "_super");
   if (_get && "function" === typeof _get.get) _super = _get.get;
   Object.defineProperty(ctx, name, {
@@ -1720,11 +1777,15 @@ __name(overwriteProperty, "overwriteProperty");
 
 // lib/chai/utils/overwriteMethod.js
 function overwriteMethod(ctx, name, method) {
-  let _method = ctx[name], _super = /* @__PURE__ */ __name(function() {
-    throw new Error(name + " is not a function");
+  let _method = (
+    /** @type {Record<PropertyKey, unknown>} */
+    ctx[name]
+  );
+  let _super = /* @__PURE__ */ __name(function() {
+    throw new Error(String(name) + " is not a function");
   }, "_super");
   if (_method && "function" === typeof _method) _super = _method;
-  let overwritingMethodWrapper = /* @__PURE__ */ __name(function() {
+  function overwritingMethodWrapper() {
     if (!flag(this, "lockSsfi")) {
       flag(this, "ssfi", overwritingMethodWrapper);
     }
@@ -1738,9 +1799,13 @@ function overwriteMethod(ctx, name, method) {
     let newAssertion = new Assertion();
     transferFlags(this, newAssertion);
     return newAssertion;
-  }, "overwritingMethodWrapper");
-  addLengthGuard(overwritingMethodWrapper, name, false);
-  ctx[name] = proxify(overwritingMethodWrapper, name);
+  }
+  __name(overwritingMethodWrapper, "overwritingMethodWrapper");
+  addLengthGuard(overwritingMethodWrapper, String(name), false);
+  ctx[name] = proxify(
+    overwritingMethodWrapper,
+    name
+  );
 }
 __name(overwriteMethod, "overwriteMethod");
 
@@ -1755,7 +1820,25 @@ var excludeNames = Object.getOwnPropertyNames(testFn).filter(function(name) {
 });
 var call = Function.prototype.call;
 var apply = Function.prototype.apply;
+var _PluginAddChainableMethodEvent = class _PluginAddChainableMethodEvent extends PluginEvent {
+  /**
+   * @param {string} type
+   * @param {string} name
+   * @param {Function} fn
+   * @param {Function} chainingBehavior
+   */
+  constructor(type3, name, fn, chainingBehavior) {
+    super(type3, name, fn);
+    this.chainingBehavior = chainingBehavior;
+  }
+};
+__name(_PluginAddChainableMethodEvent, "PluginAddChainableMethodEvent");
+var PluginAddChainableMethodEvent = _PluginAddChainableMethodEvent;
 function addChainableMethod(ctx, name, method, chainingBehavior) {
+  const ctxChainable = (
+    /** @type {T & {__methods: Record<PropertyKey, ChainableBehavior>}} */
+    ctx
+  );
   if (typeof chainingBehavior !== "function") {
     chainingBehavior = /* @__PURE__ */ __name(function() {
     }, "chainingBehavior");
@@ -1764,25 +1847,29 @@ function addChainableMethod(ctx, name, method, chainingBehavior) {
     method,
     chainingBehavior
   };
-  if (!ctx.__methods) {
-    ctx.__methods = {};
+  if (!ctxChainable.__methods) {
+    ctxChainable.__methods = {};
   }
-  ctx.__methods[name] = chainableBehavior;
+  ctxChainable.__methods[name] = chainableBehavior;
   Object.defineProperty(ctx, name, {
     get: /* @__PURE__ */ __name(function chainableMethodGetter() {
       chainableBehavior.chainingBehavior.call(this);
-      let chainableMethodWrapper = /* @__PURE__ */ __name(function() {
+      function chainableMethodWrapper(...args) {
         if (!flag(this, "lockSsfi")) {
           flag(this, "ssfi", chainableMethodWrapper);
         }
-        let result = chainableBehavior.method.apply(this, arguments);
+        let result = (
+          /** @type {(...args: unknown[]) => unknown} */
+          chainableBehavior.method.apply(this, args)
+        );
         if (result !== void 0) {
           return result;
         }
         let newAssertion = new Assertion();
         transferFlags(this, newAssertion);
         return newAssertion;
-      }, "chainableMethodWrapper");
+      }
+      __name(chainableMethodWrapper, "chainableMethodWrapper");
       addLengthGuard(chainableMethodWrapper, name, true);
       if (canSetPrototype) {
         let prototype = Object.create(this);
@@ -1796,7 +1883,9 @@ function addChainableMethod(ctx, name, method, chainingBehavior) {
             return;
           }
           let pd = Object.getOwnPropertyDescriptor(ctx, asserterName);
-          Object.defineProperty(chainableMethodWrapper, asserterName, pd);
+          if (pd) {
+            Object.defineProperty(chainableMethodWrapper, asserterName, pd);
+          }
         });
       }
       transferFlags(this, chainableMethodWrapper);
@@ -1804,14 +1893,28 @@ function addChainableMethod(ctx, name, method, chainingBehavior) {
     }, "chainableMethodGetter"),
     configurable: true
   });
+  events.dispatchEvent(
+    new PluginAddChainableMethodEvent(
+      "addChainableMethod",
+      name,
+      method,
+      chainingBehavior
+    )
+  );
 }
 __name(addChainableMethod, "addChainableMethod");
 
 // lib/chai/utils/overwriteChainableMethod.js
 function overwriteChainableMethod(ctx, name, method, chainingBehavior) {
-  let chainableBehavior = ctx.__methods[name];
+  let chainableBehavior = (
+    /** @type {{__methods: Record<PropertyKey, ChainableBehavior>}} */
+    ctx.__methods[name]
+  );
   let _chainingBehavior = chainableBehavior.chainingBehavior;
-  chainableBehavior.chainingBehavior = /* @__PURE__ */ __name(function overwritingChainableMethodGetter() {
+  chainableBehavior.chainingBehavior = /**
+   * @this {T}
+   */
+  /* @__PURE__ */ __name(function overwritingChainableMethodGetter() {
     let result = chainingBehavior(_chainingBehavior).call(this);
     if (result !== void 0) {
       return result;
@@ -1843,14 +1946,20 @@ __name(compareByInspect, "compareByInspect");
 function getOwnEnumerablePropertySymbols(obj) {
   if (typeof Object.getOwnPropertySymbols !== "function") return [];
   return Object.getOwnPropertySymbols(obj).filter(function(sym) {
-    return Object.getOwnPropertyDescriptor(obj, sym).enumerable;
+    var _a;
+    return (_a = Object.getOwnPropertyDescriptor(obj, sym)) == null ? void 0 : _a.enumerable;
   });
 }
 __name(getOwnEnumerablePropertySymbols, "getOwnEnumerablePropertySymbols");
 
 // lib/chai/utils/getOwnEnumerableProperties.js
 function getOwnEnumerableProperties(obj) {
-  return Object.keys(obj).concat(getOwnEnumerablePropertySymbols(obj));
+  return (
+    /** @type {PropertyKey[]} */
+    Object.keys(obj).concat(
+      getOwnEnumerablePropertySymbols(obj)
+    )
+  );
 }
 __name(getOwnEnumerableProperties, "getOwnEnumerableProperties");
 
@@ -1870,18 +1979,19 @@ function getOperator(obj, args) {
   let expected = args[3];
   let msg = negate ? args[2] : args[1];
   if (operator) {
-    return operator;
+    return String(operator);
   }
   if (typeof msg === "function") msg = msg();
   msg = msg || "";
   if (!msg) {
     return void 0;
   }
-  if (/\shave\s/.test(msg)) {
+  const msgString = String(msg);
+  if (/\shave\s/.test(msgString)) {
     return void 0;
   }
   let isObject = isObjectType(expected);
-  if (/\snot\s/.test(msg)) {
+  if (/\snot\s/.test(msgString)) {
     return isObject ? "notDeepStrictEqual" : "notStrictEqual";
   }
   return isObject ? "deepStrictEqual" : "strictEqual";
@@ -2706,21 +2816,22 @@ function assertKeys(keys) {
   if (!any && !all) {
     all = true;
   }
+  const uniqueExpected = [...new Set(expected)];
   if (any) {
-    ok = expected.some(function(expectedKey) {
+    ok = uniqueExpected.some(function(expectedKey) {
       return actual.some(function(actualKey) {
         return isEql(expectedKey, actualKey);
       });
     });
   }
   if (all) {
-    ok = expected.every(function(expectedKey) {
+    ok = uniqueExpected.every(function(expectedKey) {
       return actual.some(function(actualKey) {
         return isEql(expectedKey, actualKey);
       });
     });
     if (!flag2(this, "contains")) {
-      ok = ok && keys.length == actual.length;
+      ok = ok && uniqueExpected.length == actual.length;
     }
   }
   if (len > 1) {
@@ -2925,7 +3036,7 @@ function closeTo(expected, delta, msg) {
     );
   }
   new Assertion(expected, flagMsg, ssfi, true).is.numeric;
-  const abs = /* @__PURE__ */ __name((x) => x < 0n ? -x : x, "abs");
+  const abs = /* @__PURE__ */ __name((x) => x < 0 ? -x : x, "abs");
   const strip = /* @__PURE__ */ __name((number) => parseFloat(parseFloat(number).toPrecision(12)), "strip");
   this.assert(
     strip(abs(obj - expected)) <= delta,
@@ -2990,7 +3101,7 @@ Assertion.addProperty("iterable", function(msg) {
   if (msg) flag2(this, "message", msg);
   let obj = flag2(this, "object");
   this.assert(
-    obj != void 0 && obj[Symbol.iterator],
+    obj != void 0 && typeof obj[Symbol.iterator] === "function",
     "expected #{this} to be an iterable",
     "expected #{this} to not be an iterable",
     obj
@@ -3003,10 +3114,12 @@ function oneOf(list, msg) {
   if (contains) {
     this.assert(
       list.some(function(possibility) {
-        return expected.indexOf(possibility) > -1;
+        return expected.indexOf(possibility) > -1 || isDeep && Array.isArray(expected) && expected.some(function(item) {
+          return eql(item, possibility);
+        });
       }),
-      "expected #{this} to contain one of #{exp}",
-      "expected #{this} to not contain one of #{exp}",
+      "expected #{this} to " + (isDeep ? "deeply " : "") + "contain one of #{exp}",
+      "expected #{this} to not " + (isDeep ? "deeply " : "") + "contain one of #{exp}",
       list,
       expected
     );
@@ -3017,7 +3130,7 @@ function oneOf(list, msg) {
           return eql(expected, possibility);
         }),
         "expected #{this} to deeply equal one of #{exp}",
-        "expected #{this} to deeply equal one of #{exp}",
+        "expected #{this} to not deeply equal one of #{exp}",
         list,
         expected
       );
@@ -3036,18 +3149,31 @@ __name(oneOf, "oneOf");
 Assertion.addMethod("oneOf", oneOf);
 function assertChanges(subject, prop, msg) {
   if (msg) flag2(this, "message", msg);
-  let fn = flag2(this, "object"), flagMsg = flag2(this, "message"), ssfi = flag2(this, "ssfi");
+  const fn = (
+    /** @type {() => void} */
+    flag2(this, "object")
+  );
+  const flagMsg = flag2(this, "message");
+  const ssfi = flag2(this, "ssfi");
   new Assertion(fn, flagMsg, ssfi, true).is.a("function");
   let initial;
-  if (!prop) {
+  if (prop === null || prop === void 0) {
     new Assertion(subject, flagMsg, ssfi, true).is.a("function");
-    initial = subject();
+    initial = /** @type {() => unknown} */
+    subject();
   } else {
     new Assertion(subject, flagMsg, ssfi, true).to.have.property(prop);
-    initial = subject[prop];
+    initial = /** @type {Record<PropertyKey, unknown>} */
+    subject[prop];
   }
   fn();
-  let final = prop === void 0 || prop === null ? subject() : subject[prop];
+  let final = prop === void 0 || prop === null ? (
+    /** @type {() => unknown} */
+    subject()
+  ) : (
+    /** @type {Record<PropertyKey, unknown>} */
+    subject[prop]
+  );
   let msgObj = prop === void 0 || prop === null ? initial : "." + prop;
   flag2(this, "deltaMsgObj", msgObj);
   flag2(this, "initialDeltaValue", initial);
@@ -3065,19 +3191,32 @@ Assertion.addMethod("change", assertChanges);
 Assertion.addMethod("changes", assertChanges);
 function assertIncreases(subject, prop, msg) {
   if (msg) flag2(this, "message", msg);
-  let fn = flag2(this, "object"), flagMsg = flag2(this, "message"), ssfi = flag2(this, "ssfi");
+  const fn = (
+    /** @type {() => void} */
+    flag2(this, "object")
+  );
+  const flagMsg = flag2(this, "message");
+  const ssfi = flag2(this, "ssfi");
   new Assertion(fn, flagMsg, ssfi, true).is.a("function");
   let initial;
-  if (!prop) {
+  if (prop === null || prop === void 0) {
     new Assertion(subject, flagMsg, ssfi, true).is.a("function");
-    initial = subject();
+    initial = /** @type {() => number} */
+    subject();
   } else {
     new Assertion(subject, flagMsg, ssfi, true).to.have.property(prop);
-    initial = subject[prop];
+    initial = /** @type {Record<PropertyKey, number>} */
+    subject[prop];
   }
   new Assertion(initial, flagMsg, ssfi, true).is.a("number");
   fn();
-  let final = prop === void 0 || prop === null ? subject() : subject[prop];
+  let final = prop === void 0 || prop === null ? (
+    /** @type {() => number} */
+    subject()
+  ) : (
+    /** @type {Record<PropertyKey, number>} */
+    subject[prop]
+  );
   let msgObj = prop === void 0 || prop === null ? initial : "." + prop;
   flag2(this, "deltaMsgObj", msgObj);
   flag2(this, "initialDeltaValue", initial);
@@ -3095,19 +3234,32 @@ Assertion.addMethod("increase", assertIncreases);
 Assertion.addMethod("increases", assertIncreases);
 function assertDecreases(subject, prop, msg) {
   if (msg) flag2(this, "message", msg);
-  let fn = flag2(this, "object"), flagMsg = flag2(this, "message"), ssfi = flag2(this, "ssfi");
+  const fn = (
+    /** @type {() => void} */
+    flag2(this, "object")
+  );
+  const flagMsg = flag2(this, "message");
+  const ssfi = flag2(this, "ssfi");
   new Assertion(fn, flagMsg, ssfi, true).is.a("function");
   let initial;
-  if (!prop) {
+  if (prop === null || prop === void 0) {
     new Assertion(subject, flagMsg, ssfi, true).is.a("function");
-    initial = subject();
+    initial = /** @type {() => number} */
+    subject();
   } else {
     new Assertion(subject, flagMsg, ssfi, true).to.have.property(prop);
-    initial = subject[prop];
+    initial = /** @type {Record<PropertyKey, number>} */
+    subject[prop];
   }
   new Assertion(initial, flagMsg, ssfi, true).is.a("number");
   fn();
-  let final = prop === void 0 || prop === null ? subject() : subject[prop];
+  let final = prop === void 0 || prop === null ? (
+    /** @type {() => number} */
+    subject()
+  ) : (
+    /** @type {Record<PropertyKey, number>} */
+    subject[prop]
+  );
   let msgObj = prop === void 0 || prop === null ? initial : "." + prop;
   flag2(this, "deltaMsgObj", msgObj);
   flag2(this, "initialDeltaValue", initial);
@@ -3241,13 +3393,14 @@ function expect(val, message) {
 }
 __name(expect, "expect");
 expect.fail = function(actual, expected, message, operator) {
+  let msg = message;
   if (arguments.length < 2) {
-    message = actual;
+    msg = /** @type {string | undefined} */
+    actual;
     actual = void 0;
   }
-  message = message || "expect.fail()";
   throw new AssertionError(
-    message,
+    msg || "expect.fail()",
     {
       actual,
       expected,
@@ -3917,7 +4070,7 @@ assert.oneOf = function(inList, list, msg) {
   new Assertion(inList, msg, assert.oneOf, true).to.be.oneOf(list);
 };
 assert.isIterable = function(obj, msg) {
-  if (obj == void 0 || !obj[Symbol.iterator]) {
+  if (obj == void 0 || typeof obj[Symbol.iterator] !== "function") {
     msg = msg ? `${msg} expected ${inspect2(obj)} to be an iterable` : `expected ${inspect2(obj)} to be an iterable`;
     throw new AssertionError(msg, void 0, assert.isIterable);
   }
@@ -4171,6 +4324,11 @@ export {
  * chai
  * http://chaijs.com
  * Copyright(c) 2011-2014 Jake Luer <jake@alogicalparadox.com>
+ * MIT Licensed
+ */
+/*!
+ * Chai - events utility
+ * Copyright(c) 2011-2016 Jake Luer <jake@alogicalparadox.com>
  * MIT Licensed
  */
 /*!
