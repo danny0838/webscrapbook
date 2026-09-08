@@ -4,8 +4,6 @@
 </head>
 <body>
 <script>
-/* generate a 221 MiB page (including image resources) */
-
 async function generateImage(width, height, color) {
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
@@ -22,7 +20,8 @@ async function generateImage(width, height, color) {
 }
 
 (async () => {
-  const blob = await generateImage(3840, 2160, 'green');  // 151 KiB
+  // 36.6~151 KiB for each PNG image, depending on the browser
+  const blob = await generateImage(3840, 2160, 'green');
   for (let i = 0, I = 1500; i < I; i++) {
     const url = URL.createObjectURL(blob);
     const img = document.body.appendChild(new Image());

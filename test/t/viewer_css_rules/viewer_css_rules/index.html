@@ -96,10 +96,10 @@
 <h2>background url test</h2>
 <p>Below blocks should show a background image.</p>
 
-<blockquote style="background: url(bg.png);">inline background: url(bg.png);</blockquote>
-<blockquote style="background: url('bg.png');">inline background: url('bg.png');</blockquote>
-<blockquote style='background: url("bg.png");'>inline background: url("bg.png");</blockquote>
-<blockquote style='background: url("dir/background.png");'>inline background: url("dir/background.png");</blockquote>
+<blockquote id="inline_bg1" style="background: url(bg.png);">inline background: url(bg.png);</blockquote>
+<blockquote id="inline_bg2" style="background: url('bg.png');">inline background: url('bg.png');</blockquote>
+<blockquote id="inline_bg3" style='background: url("bg.png");'>inline background: url("bg.png");</blockquote>
+<blockquote id="inline_bg4" style='background: url("dir/background.png");'>inline background: url("dir/background.png");</blockquote>
 
 <blockquote id="internal_bg1">internal background: url(bg.png);</blockquote>
 <blockquote id="internal_bg2">internal background: url('bg.png');</blockquote>
@@ -110,8 +110,8 @@
 <blockquote id="link_bg3">link background: url("bg.png");</blockquote>
 
 <p>Below blocks should *NOT* show a background image.</p>
-<blockquote style="background: url('bg.png);">inline background: url('bg.png); => parsed as: background: url("bg.png);");</blockquote>
-<blockquote style='background: url("bg.png);'>inline background: url("bg.png); => parsed as: background: url("bg.png);");</blockquote>
+<blockquote id="inline_bg_bad1" style="background: url('bg.png);">inline background: url('bg.png); => parsed as: background: url("bg.png);");</blockquote>
+<blockquote id="inline_bg_bad2" style='background: url("bg.png);'>inline background: url("bg.png); => parsed as: background: url("bg.png);");</blockquote>
 
 
 
@@ -218,7 +218,7 @@
 
 <h2>unsupported style declaration test</h2>
 <p>Below block should has unsupported style declaration "-evernote-color: red".</p>
-<blockquote style="-evernote-color: red;">This is a test paragraph.</blockquote>
+<blockquote id="unsupported1" style="-evernote-color: red;">This is a test paragraph.</blockquote>
 
 <h2>keyframes test</h2>
 <p>Below block should show animation.</p>

@@ -33,6 +33,11 @@ async function launchDriver({profileDirectory, browserName, exePath, headless, i
     options.addArguments("--disable-background-timer-throttling");
     options.addArguments("--disable-background-networking");
     options.addArguments("--disable-default-apps");
+    options.setUserPreferences({
+      "download.default_directory": path.join(profileDirectory, "downloads"),
+      "download.prompt_for_download": false,
+      "download.directory_upgrade": true,
+    });
 
     // CLI argument to allow MV2 extension (for Chromium < 150)
     if (manifest.manifest_version === 2) {
@@ -62,6 +67,10 @@ async function launchDriver({profileDirectory, browserName, exePath, headless, i
     options.setPreference("app.update.mode", 0);
     options.setPreference("app.update.service.enabled", false);
     options.setPreference("app.update.background.interval", 0);
+    options.setPreference("browser.download.dir", path.join(profileDirectory, "downloads"));
+    options.setPreference("browser.download.folderList", 2);
+    options.setPreference("browser.download.useDownloadDir", true);
+    options.setPreference("browser.helperApps.neverAsk.saveToDisk", "text/plain, application/x-maff");
 
     // disable the default-browser/pin check dialog and the first-run
     // about:welcome tab, which both appear on fresh test profiles
@@ -318,7 +327,8 @@ async function runTestSuite({browserName, exePath, headless, incognito, grep, re
       slow: 10000,
     });
     mocha.addFile(path.resolve(rootDir, "./test_browser.mjs"));
-    mocha.addFile(path.resolve(rootDir, "./test_manual.mjs"));
+    mocha.addFile(path.resolve(rootDir, "./test_viewer.mjs"));
+    mocha.addFile(path.resolve(rootDir, "./test_largefile.mjs"));
 
     await mocha.loadFilesAsync();
     const failures = await new Promise((resolve) => mocha.run(resolve));
@@ -423,7 +433,7 @@ Options:
   --incognito            Launch the browser in incognito (private) mode.
   --keep                 Keep the browser open after tests done.
   -g, --grep PATTERN     The matching regex pattern for tests to run.
-  -u, --use              Special resources available for tests. {manual}
+  -u, --use              Special resources available for tests. {largefile}
   --dry-run              Report tests without executing them
   -v, --verbose          Show verbose output.
 `;
