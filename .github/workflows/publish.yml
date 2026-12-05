@@ -101,9 +101,6 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Verify no code issue
-        run: npm run lint
-
       - name: Build MV2 extension for Edge
         run: |
           npm run pack:chromium2

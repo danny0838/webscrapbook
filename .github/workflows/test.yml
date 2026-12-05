@@ -31,3 +31,8 @@ jobs:
 
       - name: Quick tests
         run: npm run test
+
+      - name: Verify package-lock is up-to-date
+        run: |
+          npm install
+          git diff --exit-code
