@@ -25,4 +25,11 @@ if (typeof Promise.withResolvers === 'undefined') {
   };
 }
 
+// Polyfill for Chrome < 93 and Firefox < 92
+if (typeof Object.hasOwn === 'undefined') {
+  Object.hasOwn = function (obj, prop) {
+    return Object.prototype.hasOwnProperty.call(obj, prop);
+  };
+}
+
 })();
