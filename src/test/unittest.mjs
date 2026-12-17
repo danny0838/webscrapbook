@@ -70,36 +70,38 @@ const INVALID_URL_SAMPLES = [
  *     (title, callback)
  */
 function MochaQuery(func, data = {}) {
-  return data.proxy = new Proxy(func, Object.entries(MochaQuery.handler).reduce((obj, [key, value]) => {
-    obj[key] = value.bind(this, data);
-    return obj;
-  }, {}));
+  return new Proxy(func, new MochaQuery.Handler(data));
 }
 
-MochaQuery.handler = {
-  get(data, func, prop) {
+MochaQuery.Handler = class Handler {
+  constructor(data) {
+    this.data = data;
+  }
+
+  get(func, prop) {
     if (prop in MochaQuery.methods) {
-      return MochaQuery(func, {...data, method: prop});
+      return MochaQuery(func, {...this.data, method: prop});
     }
     return Reflect.get(func, prop);
-  },
-  apply(data, func, thisArg, args) {
-    const methods = MochaQuery.methods, method = methods[data.method];
+  }
+
+  apply(func, thisArg, args) {
+    const methods = MochaQuery.methods, method = methods[this.data.method];
     if (method) {
-      const d = {...data, method: null};
+      const d = {...this.data, method: null};
       method.call(methods, d, ...args);
       return MochaQuery(func, d);
     }
 
     const [title, callback] = args;
-    switch (data.mode) {
+    switch (this.data.mode) {
       case 'skip': {
-        const reason = data.reason ? ` (${data.reason})` : '';
+        const reason = this.data.reason ? ` (${this.data.reason})` : '';
         const titleNew = `${title} - skipped${reason}`;
         return func.skip.call(thisArg, titleNew, callback);
       }
       case 'xfail': {
-        const reason = data.reason ? ` (${data.reason})` : '';
+        const reason = this.data.reason ? ` (${this.data.reason})` : '';
         const titleNew = `${title} - expected failure${reason}`;
         const callbackNew = async function (...args) {
           try {
@@ -115,7 +117,7 @@ MochaQuery.handler = {
     }
 
     return Reflect.apply(func, thisArg, args);
-  },
+  }
 };
 
 MochaQuery.methods = {
