@@ -3,7 +3,7 @@ import path from "path";
 import {tmpdir} from "os";
 import {fileURLToPath} from "url";
 import {parseArgs} from "util";
-import {execFileSync} from "child_process";
+import {spawn, execFileSync} from "child_process";
 
 import Mocha from "mocha";
 import {Builder, By, until} from "selenium-webdriver";
@@ -197,10 +197,21 @@ async function runTestSuite({browserName, exePath, headless, grep, dryRun, repor
 
   const profileDirectory = await fs.mkdtempSync(path.join(tmpdir(), "webscrapbook-tests-"));
 
+  let serverController = null;
   let driver = null;
   let failed = false;
 
   try {
+    console.debug("Starting fixture server ...");
+    serverController = new AbortController();
+    // Ignore the child's stdio; otherwise the server will block when the
+    // default pipe buffer fills.
+    const child = spawn("python", [path.join(rootDir, 'server.py')], {stdio: "ignore", signal: serverController.signal});
+    child.once('error', (ex) => {
+      if (ex.code === 'ABORT_ERR') { return; }
+      console.error('Process error:', ex);
+    });
+
     console.debug("Launching browser with profile: %s", profileDirectory);
     const {driver: newDriver, options} = await launchDriver({profileDirectory, browserName, exePath, headless, manifest});
     driver = newDriver;
@@ -274,6 +285,11 @@ async function runTestSuite({browserName, exePath, headless, grep, dryRun, repor
 
     console.debug("Removing profile directory ...");
     fs.rmSync(profileDirectory, {recursive: true, force: true});
+
+    console.debug("Shutting down fixture server ...");
+    if (serverController) {
+      serverController.abort();
+    }
   }
 
   return failed;
