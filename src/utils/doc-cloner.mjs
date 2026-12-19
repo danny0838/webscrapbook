@@ -33,7 +33,7 @@ class DocumentCloner {
       DOMPARSER_SUPPORT_TYPES.has(mime) ? mime : 'text/html',
     );
     let child;
-    while (child = newDoc.firstChild) {
+    while ((child = newDoc.firstChild)) {
       newDoc.removeChild(child);
     }
     origNodeMap?.set(newDoc, doc);
@@ -342,7 +342,7 @@ class PartialDocumentCloner extends DocumentCloner {
       const iterator = doc.createNodeIterator(refNode, NodeFilter.SHOW_ALL & ~NodeFilter.SHOW_DOCUMENT);
       let node;
       let nodeRange = doc.createRange();
-      while (node = iterator.nextNode()) {
+      while ((node = iterator.nextNode())) {
         nodeRange.selectNode(node);
 
         if (nodeRange.compareBoundaryPoints(Range.START_TO_START, curRange) < 0) {

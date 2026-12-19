@@ -33,7 +33,7 @@ class CssSelectorTokenizer {
     this.depth++;
     this.regexLiteral.lastIndex = start;
     let match;
-    while (match = this.regexLiteral.exec(selectorText)) {
+    while ((match = this.regexLiteral.exec(selectorText))) {
       switch (match[1]) {
         case endSymbol: {
           this.depth--;
@@ -125,7 +125,7 @@ class CssSelectorTokenizer {
     let lastIndex = selectorText.length;
     this.regexLiteral.lastIndex = start;
     let match;
-    while (match = this.regexLiteral.exec(selectorText)) {
+    while ((match = this.regexLiteral.exec(selectorText))) {
       switch (match[1]) {
         case '(': {
           this.tokens.push({
@@ -163,7 +163,7 @@ class CssSelectorTokenizer {
   matchBracket(selectorText, start) {
     this.regexLiteral.lastIndex = start;
     let match;
-    while (match = this.regexLiteral.exec(selectorText)) {
+    while ((match = this.regexLiteral.exec(selectorText))) {
       switch (match[1]) {
         case ']': {
           return this.regexLiteral.lastIndex;
@@ -287,7 +287,7 @@ class DocumentCssHandler {
     const tokenizer = new CssSelectorTokenizer();
     const getParentStyleRule = (rule) => {
       let ruleCurrent = rule;
-      while (ruleCurrent = ruleCurrent.parentRule) {
+      while ((ruleCurrent = ruleCurrent.parentRule)) {
         if (ruleCurrent.type === 1) {
           return ruleCurrent;
         }
@@ -1528,7 +1528,7 @@ class DocumentCssResourcesHandler {
     const fn = (propText) => {
       const names = [];
       let m;
-      while (m = regex.exec(propText)) {
+      while ((m = regex.exec(propText))) {
         let value = m[1] || m[0].slice(1, -1);
         value = utils.unescapeCss(value);
         names.push(value);

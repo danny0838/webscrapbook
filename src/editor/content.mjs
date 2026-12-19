@@ -962,7 +962,7 @@ function getAnnotationElems({
     NodeFilter.SHOW_ELEMENT,
   );
   let elem;
-  while (elem = nodeIterator.nextNode()) {
+  while ((elem = nodeIterator.nextNode())) {
     if (!(utils.getScrapBookObjectRemoveType(elem) > 0)) {
       continue;
     }
@@ -1047,7 +1047,7 @@ function getCurrentAnnotationIndexValidRange(sel) {
 
     // if range is inside a shadow root, treat as selecting the topmost shadow host.
     let node = ca, host;
-    while (host = node.getRootNode().host) {
+    while ((host = node.getRootNode().host)) {
       node = host;
     }
     if (node !== ca) {
@@ -1213,7 +1213,7 @@ editor.eraseXpathInternal = function (selector) {
   const evaluator = document.evaluate(selector, document, null);
   const elems = [];
   let nextElem;
-  while (nextElem = evaluator.iterateNext()) {
+  while ((nextElem = evaluator.iterateNext())) {
     elems.push(nextElem);
   }
 
@@ -1250,7 +1250,7 @@ editor.uneraseAllNodesInternal = function () {
       NodeFilter.SHOW_COMMENT,
     );
     let node;
-    while (node = nodeIterator.nextNode()) {
+    while ((node = nodeIterator.nextNode())) {
       selectedNodes.push(node);
     }
 
@@ -1264,7 +1264,7 @@ editor.uneraseAllNodesInternal = function () {
     return unerased;
   };
 
-  while (unerase()) {}
+  while (unerase()) { /* loop until nothing is unerased */ }
 };
 
 editor.removeEditsInternal = function () {
@@ -1291,7 +1291,7 @@ editor.removeAllEditsInternal = function () {
     NodeFilter.SHOW_ELEMENT,
   );
   let node;
-  while (node = nodeIterator.nextNode()) {
+  while ((node = nodeIterator.nextNode())) {
     selectedNodes.push(node);
   }
 
@@ -1317,7 +1317,7 @@ editor.deleteErasedInternal = function () {
     node => utils.getScrapBookObjectRemoveType(node) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT,
   );
   let node;
-  while (node = nodeIterator.nextNode()) {
+  while ((node = nodeIterator.nextNode())) {
     selectedNodes.push(node);
   }
 
@@ -2571,7 +2571,7 @@ const annotator = editor.annotator = (function () {
         newElem.textContent = bodyElem.value;
       } else {
         let bodyElem = mainElem.shadowRoot.querySelector('article'), node;
-        while (node = bodyElem.firstChild) {
+        while ((node = bodyElem.firstChild)) {
           newElem.appendChild(node);
         }
       }

@@ -302,7 +302,7 @@ class DocumentRewriter extends BaseDocumentRewriter {
     if (wrapper) {
       const frag = node.ownerDocument.createDocumentFragment();
       let child;
-      while (child = wrapper.firstChild) {
+      while ((child = wrapper.firstChild)) {
         frag.appendChild(child);
       }
       this.unhtmlify(frag, {apply: false});
@@ -886,7 +886,7 @@ class DocumentRewriter extends BaseDocumentRewriter {
     const win = elem.ownerDocument.defaultView;
     let m;
     for (const {nodeName: attr, nodeValue: value} of Array.from(elem.attributes)) {
-      if (m = regex.exec(attr)) {
+      if ((m = regex.exec(attr))) {
         if (apply && win && adoptedStyleSheetMap) {
           const css = new win.CSSStyleSheet();
           const cssTexts = value.split('\n\n');

@@ -635,7 +635,7 @@ const loadOptionsAuto = (() => {
         try {
           for (const key in changes) { JSON.parse(key); }
           return;
-        } catch (ex) {}
+        } catch { /* ignore */ }
 
         for (const key in changes) {
           _options[key] = 'newValue' in changes[key] ? changes[key].newValue : DEFAULT_OPTIONS[key];
@@ -1401,7 +1401,7 @@ function getShadowRoot(elem) {
     try {
       // Chromium >= 88
       return browser.dom.openOrClosedShadowRoot(elem);
-    } catch (ex) {}
+    } catch { /* ignore */ }
   }
   return elem.shadowRoot;
 }
@@ -1938,7 +1938,7 @@ function urlToFilename(url) {
   // @TODO: decode using a specified charset
   try {
     name = decodeURIComponent2(name);
-  } catch (ex) {}
+  } catch { /* ignore */ }
   return name;
 }
 
@@ -2007,11 +2007,11 @@ const parseHeaderContentType = (() => {
     }
 
     let match;
-    if (match = regexContentType.exec(string)) {
+    if ((match = regexContentType.exec(string))) {
       string = string.slice(match.index + match[0].length);
       result.type = match[1].toLowerCase();
 
-      while (match = regexParameter.exec(string)) {
+      while ((match = regexParameter.exec(string))) {
         string = string.slice(match.index + match[0].length);
         let field = match[1].toLowerCase();
         let value = match[2];
@@ -2060,11 +2060,11 @@ const parseHeaderContentDisposition = (() => {
     }
 
     let match;
-    if (match = regexContentDisposition.exec(string)) {
+    if ((match = regexContentDisposition.exec(string))) {
       string = string.slice(match.index + match[0].length);
       result.type = match[1].toLowerCase();
 
-      while (match = regexDispExtParam.exec(string)) {
+      while ((match = regexDispExtParam.exec(string))) {
         string = string.slice(match.index + match[0].length);
         let field = match[1].toLowerCase();
         let value = match[2];
@@ -2077,7 +2077,7 @@ const parseHeaderContentDisposition = (() => {
         try {
           if (field.endsWith('*')) {
             // ext-value
-            if (match = regexExtValue.exec(value)) {
+            if ((match = regexExtValue.exec(value))) {
               let charset = match[1], lang = match[2], valueEncoded = match[3];
               switch (charset.toLowerCase()) {
                 case 'iso-8859-1':
@@ -2860,7 +2860,7 @@ function getMetaRefreshTarget(doc, baseUrl = doc.URL, {
     if (elem.matches('base') && !seenBaseElem) {
       try {
         baseUrl = new URL(elem.getAttribute('href'), baseUrl).href;
-      } catch {}
+      } catch { /* ignore */ }
       seenBaseElem = true;
       continue;
     }
@@ -2887,7 +2887,7 @@ function getMetaRefreshTarget(doc, baseUrl = doc.URL, {
     try {
       lastMetaRefreshUrl = new URL(metaRefresh.url, baseUrl).href;
       lastMetaRefreshTime = metaRefresh.time;
-    } catch {}
+    } catch { /* ignore */ }
   }
   return lastMetaRefreshUrl;
 }
@@ -2995,7 +2995,7 @@ function getSelectedNodes({query = document, whatToShow = -1, nodeFilter, fuzzy 
       },
     );
     let node;
-    while (node = walker.nextNode()) {
+    while ((node = walker.nextNode())) {
       result.add(node);
     }
   }
@@ -3116,7 +3116,7 @@ function unwrapNode(node, normalize = true) {
   if (!parent) { return; }
   const frag = node.ownerDocument.createDocumentFragment();
   let child;
-  while (child = node.firstChild) {
+  while ((child = node.firstChild)) {
     frag.appendChild(child);
   }
   node.replaceWith(frag);

@@ -203,7 +203,7 @@ class CaptureHelperHandler {
       })();
       const iter = doc.evaluate(selector.xpath, rootNode, nsResolver, 0, null);
       let elems = [], elem;
-      while (elem = iter.iterateNext()) {
+      while ((elem = iter.iterateNext())) {
         elems.push(elem);
       }
       return elems;
@@ -587,7 +587,7 @@ class CaptureHelperHandler {
     for (const elem of elems) {
       const xResult = doc.evaluate('ancestor-or-self::node() | descendant::node()', elem, null, XPathResult.ANY_TYPE);
       let node;
-      while (node = xResult.iterateNext()) {
+      while ((node = xResult.iterateNext())) {
         toPreserve.add(node);
       }
     }
@@ -602,7 +602,7 @@ class CaptureHelperHandler {
       },
     });
     let node;
-    while (node = walker.nextNode()) {
+    while ((node = walker.nextNode())) {
       toRemove.push(node);
     }
 
@@ -646,7 +646,7 @@ class CaptureHelperHandler {
         }
       }
       let child;
-      while (child = elem.firstChild) {
+      while ((child = elem.firstChild)) {
         newElem.appendChild(child);
       }
       elem.replaceWith(newElem);

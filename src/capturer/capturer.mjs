@@ -1274,7 +1274,7 @@ class Capturer extends BaseCapturer {
                 if (!server.books[bookId].config.new_at_top) {
                   index++;
                 }
-              } catch (ex) {}
+              } catch { /* ignore */ }
             }
           }
         }
@@ -1661,7 +1661,7 @@ resources or leak sensitive information.`);
     } finally {
       try {
         await browser.tabs.remove(tab.id);
-      } catch (ex) {}
+      } catch { /* ignore */ }
     }
   }
 

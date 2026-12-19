@@ -39,9 +39,8 @@ export default [
     rules: {
       // ref: https://eslint.org/docs/latest/rules/
       ...js.configs.recommended.rules,
-      "no-cond-assign": "off",
+      "curly": "error",
       "no-control-regex": "off",
-      "no-empty": "off",
       "no-prototype-builtins": "off",
       "no-redeclare": "off",
       "no-unused-labels": "off",

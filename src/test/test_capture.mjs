@@ -108,7 +108,7 @@ function assertNoRecord(rootNode, {deep = true, filter = 'any'} = {}) {
   const doc = rootNode.ownerDocument || rootNode;
   const walker = doc.createNodeIterator(rootNode);
   let node;
-  while (node = walker.nextNode()) {
+  while ((node = walker.nextNode())) {
     switch (node.nodeType) {
       // element
       case 1: {

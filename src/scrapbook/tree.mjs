@@ -186,7 +186,7 @@ class Tree {
    */
   getIndex(itemElem, cacheMap) {
     let index = 0, elem = itemElem;
-    while (elem = elem.previousElementSibling) {
+    while ((elem = elem.previousElementSibling)) {
       if (cacheMap) {
         const prevIndex = cacheMap.get(elem);
         if (typeof prevIndex !== 'undefined') {

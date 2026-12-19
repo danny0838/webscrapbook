@@ -87,7 +87,7 @@ const BASIC_LOADER = "(" + utils.compressJsFunc(function () {
             e = E[i];
             if (e.nodeType === 8) {
               s = e.nodeValue;
-              if (m = s.match(k17)) {
+              if ((m = s.match(k17))) {
                 s = e.nextSibling;
                 if (s.nodeType === 3) {
                   sls[m[1]] = s;
@@ -369,7 +369,7 @@ class PresaveDocumentRewriter extends DocumentRewriter {
       node => utils.getScrapBookObjectRemoveType(node) === 3 ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT,
     );
     let node;
-    while (node = nodeIterator.nextNode()) {
+    while ((node = nodeIterator.nextNode())) {
       selectedNodes.push(node);
     }
 
@@ -512,7 +512,7 @@ class RetrieveDocumentRewriter extends MapperMixin(DocumentRewriter) {
         tempElem.innerHTML = elem.textContent;
         let child;
         elem.textContent = '';
-        while (child = tempElem.firstChild) {
+        while ((child = tempElem.firstChild)) {
           elem.appendChild(child);
         }
       }

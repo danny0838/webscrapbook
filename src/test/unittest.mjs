@@ -916,10 +916,10 @@ async function createIframeFixture({
 
           const doc = iframe.contentDocument;
           let child;
-          while (child = doc.firstChild) {
+          while ((child = doc.firstChild)) {
             doc.removeChild(child);
           }
-          while (child = _doc.firstChild) {
+          while ((child = _doc.firstChild)) {
             doc.appendChild(child);
           }
         }

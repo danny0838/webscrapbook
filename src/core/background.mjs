@@ -282,7 +282,7 @@ async function openModalWindow({
     openModalWindow.map.delete(id);
     try {
       await browser.tabs.remove(tab.id);
-    } catch {}
+    } catch { /* ignore */ }
   }
 }
 
