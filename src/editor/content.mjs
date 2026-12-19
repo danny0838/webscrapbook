@@ -2400,7 +2400,7 @@ const annotator = editor.annotator = (function () {
       if (!mainElem.classList.contains('styled')) {
         const attr = mainElem.classList.contains('plaintext') ? 'textContent' : 'innerHTML';
         const content = await utils.prompt(utils.lang('EditorEditAnnotation'), mainElem[attr]);
-        if (content === null) {
+        if (content == null) {
           return;
         }
 
