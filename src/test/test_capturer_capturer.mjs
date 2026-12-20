@@ -3120,10 +3120,7 @@ $describe.skipIf($.noBrowser)('capturer/capturer.mjs', function () {
             assert.strictEqual(cssText2, `#internal { background: url("data:image/bmp;filename=internal.bmp;base64,"); }`);
 
             // link
-            var cssText = (await utils.xhr({
-              url: doc.querySelector('link').getAttribute('href'),
-              responseType: 'text',
-            })).response.trim();
+            var cssText = (await utils.fetchText(doc.querySelector('link').getAttribute('href'))).trim();
             var cssText2 = cssText.replace(/var\(--sb\d+-\d+\)/g, x => map[x] || x);
             assert.notStrictEqual(cssText, cssText2);
             assert.strictEqual(cssText2, `#link { background: url("data:image/bmp;filename=link.bmp;base64,"); }`);
@@ -3155,10 +3152,7 @@ $describe.skipIf($.noBrowser)('capturer/capturer.mjs', function () {
             assert.strictEqual(cssText, `#internal { background: url("data:image/bmp;filename=internal.bmp;base64,"); }`);
 
             // link
-            var cssText = (await utils.xhr({
-              url: doc.querySelector('link').getAttribute('href'),
-              responseType: 'text',
-            })).response.trim();
+            var cssText = (await utils.fetchText(doc.querySelector('link').getAttribute('href'))).trim();
             assert.strictEqual(cssText, `#link { background: url("data:image/bmp;filename=link.bmp;base64,"); }`);
           });
         });

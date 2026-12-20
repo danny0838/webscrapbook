@@ -11,7 +11,7 @@ import {
 } from "./extension.mjs";
 import {Capturer} from "../capturer/capturer.mjs";
 import {
-  userAgent, xhr, escapeRegExp,
+  userAgent, fetchDoc, fetchText, escapeRegExp,
   readFileAsText, readFileAsArrayBuffer, readFileAsDataURL, readFileAsDocument,
 } from "../utils/common.mjs";
 import {Zip} from "../utils/zip.mjs";
@@ -170,7 +170,7 @@ $describe.skipIf($.noExtensionBrowser)('Capture tests', function () {
         var doc = await readFileAsDocument(indexBlob);
 
         var url = doc.querySelector('link').getAttribute('href');
-        var text = (await xhr({url, responseType: "text"})).response;
+        var text = await fetchText(url);
         assert.strictEqual(text, `\
 @import "null.css";
 @font-face { font-family: invalid; src: url("null.woff"); }
@@ -216,7 +216,7 @@ $describe.skipIf($.noExtensionBrowser)('Capture tests', function () {
         var doc = await readFileAsDocument(indexBlob);
 
         var url = doc.querySelector('link').getAttribute('href');
-        var text = (await xhr({url, responseType: "text"})).response;
+        var text = await fetchText(url);
         assert.strictEqual(text, `\
 @import "data:text/css;charset=UTF-8;filename=null.css,";
 @font-face { font-family: myFont; src: url("data:font/woff;filename=null.woff;base64,"); }
@@ -296,7 +296,7 @@ p { background-image: url("red.bmp"); }`);
         var doc = await readFileAsDocument(indexBlob);
 
         var frameSrc = doc.querySelector('iframe').getAttribute('src');
-        var frameDoc = (await xhr({url: frameSrc, responseType: "document"})).response;
+        var frameDoc = await fetchDoc(frameSrc);
 
         assert.exists(frameDoc.querySelector('html[data-scrapbook-source="data:"]'));
         assert.exists(frameDoc.querySelector('meta[property="og:image"][content="null.bmp"]'));
@@ -340,7 +340,7 @@ p { background-image: url("red.bmp"); }`);
         var doc = await readFileAsDocument(indexBlob);
 
         var frameSrc = `data:text/html;charset=UTF-8,${encodeURIComponent(doc.querySelector('iframe').getAttribute('srcdoc'))}`;
-        var frameDoc = (await xhr({url: frameSrc, responseType: "document"})).response;
+        var frameDoc = await fetchDoc(frameSrc);
 
         assert.exists(frameDoc.querySelector('html[data-scrapbook-source="data:"]'));
         assert.exists(frameDoc.querySelector('meta[property="og:image"][content="null.bmp"]'));
@@ -430,7 +430,7 @@ p { background-image: url("red.bmp"); }`);
         var doc = await readFileAsDocument(indexBlob);
 
         var frameSrc = doc.querySelector('iframe').getAttribute('src');
-        var frameDoc = (await xhr({url: frameSrc, responseType: "document"})).response;
+        var frameDoc = await fetchDoc(frameSrc);
 
         assert.exists(frameDoc.querySelector('html[data-scrapbook-source="data:"]'));
         assert.strictEqual(frameDoc.querySelector('img').getAttribute('src'), `data:image/bmp;filename=red.bmp;base64,${RED_BMP_B64}`);
@@ -457,7 +457,7 @@ p { background-image: url("red.bmp"); }`);
         var doc = await readFileAsDocument(indexBlob);
 
         var frameSrc = `data:text/html;charset=UTF-8,${encodeURIComponent(doc.querySelector('iframe').getAttribute('srcdoc'))}`;
-        var frameDoc = (await xhr({url: frameSrc, responseType: "document"})).response;
+        var frameDoc = await fetchDoc(frameSrc);
 
         assert.exists(frameDoc.querySelector('html[data-scrapbook-source="data:"]'));
         assert.exists(frameDoc.querySelector('img[src="red.bmp"]'));
@@ -3361,19 +3361,19 @@ div > ::slotted(*) { font-size: 1.2em; }`);
 
         // style1.css
         var url = doc.querySelector('link').getAttribute('href');
-        var text = (await xhr({url, responseType: "text"})).response;
+        var text = await fetchText(url);
         var match = text.match(rawRegex`${'^'}@import "${'('}data:text/css;charset=UTF-8;filename=style2.css,${'[^"#]*)(?:#[^"]*)?'}";`);
         assert.exists(match);
 
         // style2.css
         var url = match[1];
-        var text = (await xhr({url, responseType: "text"})).response;
+        var text = await fetchText(url);
         var match = text.match(rawRegex`${'^'}@import "${'('}data:text/css;charset=UTF-8;filename=style3.css,${'[^"#]*)(?:#[^"]*)?'}";`);
         assert.exists(match);
 
         // style3.css
         var url = match[1];
-        var text = (await xhr({url, responseType: "text"})).response;
+        var text = await fetchText(url);
         assert.strictEqual(text.trim(), `@import "urn:scrapbook:download:circular:url:${localhost}/capture_css_circular/style1.css";
 body { color: blue; }`);
       });
@@ -3393,7 +3393,7 @@ body { color: blue; }`);
 
         // style1.css
         var url = doc.querySelector('link').getAttribute('href');
-        var text = (await xhr({url, responseType: "text"})).response;
+        var text = await fetchText(url);
         assert.strictEqual(text.trim(), `@import "urn:scrapbook:download:circular:url:${localhost}/capture_css_circular_self/style1.css";
 body { color: red; }`);
       });
@@ -6241,22 +6241,22 @@ document.querySelector("p").textContent = "srcdoc content modified";
           var frames = doc.querySelectorAll('iframe');
 
           var frameSrc = `data:text/html;charset=UTF-8,${encodeURIComponent(frames[0].getAttribute('srcdoc'))}`;
-          var frameDoc = (await xhr({url: frameSrc, responseType: "document"})).response;
+          var frameDoc = await fetchDoc(frameSrc);
           assert.strictEqual(frameDoc.querySelector('p').textContent.trim(), `frame1 content modified`);
 
           var frameSrc = frames[1].getAttribute('src');
           assert(frameSrc.match(rawRegex`${'^'}data:application/xhtml+xml;charset=UTF-8;filename=frame2.xhtml,`));
-          var frameDoc = (await xhr({url: frameSrc, responseType: "document"})).response;
+          var frameDoc = await fetchDoc(frameSrc);
           assert.strictEqual(frameDoc.querySelector('p').textContent.trim(), `frame2 content modified`);
 
           var frameSrc = frames[2].getAttribute('src');
           assert(frameSrc.match(rawRegex`${'^'}data:image/svg+xml;charset=UTF-8;filename=frame3.svg,`));
-          var frameDoc = (await xhr({url: frameSrc, responseType: "document"})).response;
+          var frameDoc = await fetchDoc(frameSrc);
           assert.strictEqual(frameDoc.querySelector('a').getAttribute("href").trim(), `${localhost}/capture_frame/same_origin.html`);
 
           var frameSrc = frames[3].getAttribute('src');
           assert(frameSrc.match(rawRegex`${'^'}data:text/plain;filename=text.txt,`));
-          var text = (await xhr({url: frameSrc, responseType: "text"})).response;
+          var text = await fetchText(frameSrc);
           assert.strictEqual(text, "Lorem ipsum dolor sit amet. 旡羖甾惤怤齶覅煋朸汊狦芎沝抾邞塯乇泹銧裧。");
 
           // <frame> does not support srcdoc and should use data URL
@@ -6270,12 +6270,12 @@ document.querySelector("p").textContent = "srcdoc content modified";
 
           var frameSrc = frames[0].getAttribute('src');
           assert(frameSrc.match(rawRegex`${'^'}data:text/html;charset=UTF-8;filename=frame1.html,`));
-          var frameDoc = (await xhr({url: frameSrc, responseType: "document"})).response;
+          var frameDoc = await fetchDoc(frameSrc);
           assert.strictEqual(frameDoc.querySelector('p').textContent.trim(), `frame1 content modified`);
 
           var frameSrc = frames[1].getAttribute('src');
           assert(frameSrc.match(rawRegex`${'^'}data:application/xhtml+xml;charset=UTF-8;filename=frame2.xhtml,`));
-          var frameDoc = (await xhr({url: frameSrc, responseType: "document"})).response;
+          var frameDoc = await fetchDoc(frameSrc);
           assert.strictEqual(frameDoc.querySelector('p').textContent.trim(), `frame2 content modified`);
         });
 
@@ -6297,22 +6297,22 @@ document.querySelector("p").textContent = "srcdoc content modified";
 
           var frameSrc = frames[0].getAttribute('src');
           assert(frameSrc.match(rawRegex`${'^'}data:text/html;charset=UTF-8;filename=frame1.html,`));
-          var frameDoc = (await xhr({url: frameSrc, responseType: "document"})).response;
+          var frameDoc = await fetchDoc(frameSrc);
           assert.strictEqual(frameDoc.querySelector('p').textContent.trim(), `frame1 content modified`);
 
           var frameSrc = frames[1].getAttribute('src');
           assert(frameSrc.match(rawRegex`${'^'}data:application/xhtml+xml;charset=UTF-8;filename=frame2.xhtml,`));
-          var frameDoc = (await xhr({url: frameSrc, responseType: "document"})).response;
+          var frameDoc = await fetchDoc(frameSrc);
           assert.strictEqual(frameDoc.querySelector('p').textContent.trim(), `frame2 content modified`);
 
           var frameSrc = frames[2].getAttribute('src');
           assert(frameSrc.match(rawRegex`${'^'}data:image/svg+xml;charset=UTF-8;filename=frame3.svg,`));
-          var frameDoc = (await xhr({url: frameSrc, responseType: "document"})).response;
+          var frameDoc = await fetchDoc(frameSrc);
           assert.strictEqual(frameDoc.querySelector('a').getAttribute("href").trim(), `${localhost}/capture_frame/same_origin.html`);
 
           var frameSrc = frames[3].getAttribute('src');
           assert(frameSrc.match(rawRegex`${'^'}data:text/plain;filename=text.txt,`));
-          var text = (await xhr({url: frameSrc, responseType: "text"})).response;
+          var text = await fetchText(frameSrc);
           assert.strictEqual(text, "Lorem ipsum dolor sit amet. 旡羖甾惤怤齶覅煋朸汊狦芎沝抾邞塯乇泹銧裧。");
 
           // <frame> does not support srcdoc and should use data URL
@@ -6326,12 +6326,12 @@ document.querySelector("p").textContent = "srcdoc content modified";
 
           var frameSrc = frames[0].getAttribute('src');
           assert(frameSrc.match(rawRegex`${'^'}data:text/html;charset=UTF-8;filename=frame1.html,`));
-          var frameDoc = (await xhr({url: frameSrc, responseType: "document"})).response;
+          var frameDoc = await fetchDoc(frameSrc);
           assert.strictEqual(frameDoc.querySelector('p').textContent.trim(), `frame1 content modified`);
 
           var frameSrc = frames[1].getAttribute('src');
           assert(frameSrc.match(rawRegex`${'^'}data:application/xhtml+xml;charset=UTF-8;filename=frame2.xhtml,`));
-          var frameDoc = (await xhr({url: frameSrc, responseType: "document"})).response;
+          var frameDoc = await fetchDoc(frameSrc);
           assert.strictEqual(frameDoc.querySelector('p').textContent.trim(), `frame2 content modified`);
         });
       });
@@ -6444,12 +6444,12 @@ document.querySelector("p").textContent = "srcdoc content modified";
         // frame1.html
         var frame = doc.querySelector('iframe');
         var frameSrc = `data:text/html;charset=UTF-8,${encodeURIComponent(frame.getAttribute('srcdoc'))}`;
-        var frameDoc = (await xhr({url: frameSrc, responseType: "document"})).response;
+        var frameDoc = await fetchDoc(frameSrc);
 
         // frame2.html
         var frame = frameDoc.querySelector('iframe');
         var frameSrc = `data:text/html;charset=UTF-8,${encodeURIComponent(frame.getAttribute('srcdoc'))}`;
-        var frameDoc = (await xhr({url: frameSrc, responseType: "document"})).response;
+        var frameDoc = await fetchDoc(frameSrc);
 
         // index.html
         var frame = frameDoc.querySelector('iframe');
@@ -6475,12 +6475,12 @@ document.querySelector("p").textContent = "srcdoc content modified";
         // frame1.html
         var frame = doc.querySelector('iframe');
         var frameSrc = frame.getAttribute('src');
-        var frameDoc = (await xhr({url: frameSrc, responseType: "document"})).response;
+        var frameDoc = await fetchDoc(frameSrc);
 
         // frame2.html
         var frame = frameDoc.querySelector('iframe');
         var frameSrc = frame.getAttribute('src');
-        var frameDoc = (await xhr({url: frameSrc, responseType: "document"})).response;
+        var frameDoc = await fetchDoc(frameSrc);
 
         // index.html
         var frame = frameDoc.querySelector('iframe');
@@ -8602,10 +8602,7 @@ p { background-image: url("ftp://example.com/nonexist.bmp"); }`);
       });
 
       it('save recaptured files to the new ID path', async function () {
-        var doc = (await xhr({
-          url: `${backend}/data/${itemId2}/index.html`,
-          responseType: "document",
-        })).response;
+        var doc = await fetchDoc(`${backend}/data/${itemId2}/index.html`);
         assert.strictEqual(doc.querySelector('p').textContent, `Page content 2`);
         assert.strictEqual(doc.querySelector('img').getAttribute('src'), `yellow.bmp`);
 
@@ -8688,10 +8685,7 @@ p { background-image: url("ftp://example.com/nonexist.bmp"); }`);
         }, {cls: Capturer});
         var {timeId: itemId2} = response;
 
-        var doc = (await xhr({
-          url: `${backend}/data/${itemId2}/index.html`,
-          responseType: "document",
-        })).response;
+        var doc = await fetchDoc(`${backend}/data/${itemId2}/index.html`);
         assert.exists(doc.querySelector('scrapbook-linemarker[data-scrapbook-id="20240928140450705"]'));
         assert.exists(doc.querySelector('scrapbook-linemarker[data-scrapbook-id="20240928140505409"]'));
 
@@ -8703,10 +8697,7 @@ p { background-image: url("ftp://example.com/nonexist.bmp"); }`);
         }, {cls: Capturer});
         var {timeId: itemId3} = response;
 
-        var doc = (await xhr({
-          url: `${backend}/data/${itemId3}/index.html`,
-          responseType: "document",
-        })).response;
+        var doc = await fetchDoc(`${backend}/data/${itemId3}/index.html`);
         var pElems = doc.querySelectorAll('p');
         assert.strictEqual(pElems[0].innerHTML, `Lorem ipsum dolor sit amet, <scrapbook-linemarker data-scrapbook-id="20240928140450705" data-scrapbook-elem="linemarker" style="background-color: yellow;" class="first last">consectetur adipiscing elit</scrapbook-linemarker>. Maecenas tincidunt suscipit maximus. Interdum et malesuada faucibus.`);
         assert.strictEqual(pElems[1].innerHTML, `Integer placerat viverra augue quis fermentum. Quisque at felis interdum, feugiat ipsum. Etiam sed massa at felis maximus semper. Quisque eu orci fringilla odio lobortis elementum.`);
@@ -8751,10 +8742,7 @@ p { background-image: url("ftp://example.com/nonexist.bmp"); }`);
         }, {cls: Capturer});
         var {timeId: itemId2} = response;
 
-        var doc = (await xhr({
-          url: `${backend}/data/${itemId2}/index.html`,
-          responseType: "document",
-        })).response;
+        var doc = await fetchDoc(`${backend}/data/${itemId2}/index.html`);
         assert.exists(doc.querySelector('scrapbook-sticky[data-scrapbook-id="20240928140529186"]'));
         assert.exists(doc.querySelector('scrapbook-sticky[data-scrapbook-id="20240928140509146"]'));
 
@@ -8766,10 +8754,7 @@ p { background-image: url("ftp://example.com/nonexist.bmp"); }`);
         }, {cls: Capturer});
         var {timeId: itemId3} = response;
 
-        var doc = (await xhr({
-          url: `${backend}/data/${itemId3}/index.html`,
-          responseType: "document",
-        })).response;
+        var doc = await fetchDoc(`${backend}/data/${itemId3}/index.html`);
         assert.exists(doc.querySelector('scrapbook-sticky[data-scrapbook-id="20240928140529186"]'));
         assert.exists(doc.querySelector('scrapbook-sticky[data-scrapbook-id="20240928140509146"]'));
       });
@@ -8838,10 +8823,7 @@ p { background-image: url("ftp://example.com/nonexist.bmp"); }`);
       });
 
       it('should add captured resources', async function () {
-        var doc = (await xhr({
-          url: `${backend}/data/${itemId}/index.html`,
-          responseType: "document",
-        })).response;
+        var doc = await fetchDoc(`${backend}/data/${itemId}/index.html`);
         var anchors = doc.querySelectorAll('a[href]');
         assert.strictEqual(anchors[0].getAttribute('href'), `linked1-1.html#111`);
         assert.strictEqual(anchors[1].getAttribute('href'), `linked1-2.xhtml#222`);
@@ -8857,27 +8839,16 @@ p { background-image: url("ftp://example.com/nonexist.bmp"); }`);
         // (see `should capture same main document with updated content`)
         assert.strictEqual(anchors[3].getAttribute('href'), `${localhost}/capture_mergeCapture/linked1-4.txt#444`);
 
-        var doc = (await xhr({
-          url: `${backend}/data/${itemId}/linked1-1.html`,
-          responseType: "document",
-        })).response;
+        var doc = await fetchDoc(`${backend}/data/${itemId}/linked1-1.html`);
         assert.strictEqual(doc.querySelector('p').textContent, `Linked page 1-1.`);
 
-        var doc = (await xhr({
-          url: `${backend}/data/${itemId}/linked1-2.xhtml`,
-          responseType: "document",
-        })).response;
+        var doc = await fetchDoc(`${backend}/data/${itemId}/linked1-2.xhtml`);
         assert.strictEqual(doc.querySelector('p').textContent, `Linked page 1-2.`);
 
-        var doc = (await xhr({
-          url: `${backend}/data/${itemId}/linked1-3.svg`,
-          responseType: "document",
-        })).response;
+        var doc = await fetchDoc(`${backend}/data/${itemId}/linked1-3.svg`);
         assert.exists(doc.querySelector('rect'));
 
-        var text = (await xhr({
-          url: `${backend}/data/${itemId}/linked1-4.txt`,
-        })).response;
+        var text = await fetchText(`${backend}/data/${itemId}/linked1-4.txt`);
         assert.strictEqual(text, 'Linked file 1-4.');
       });
 
@@ -9003,10 +8974,7 @@ p { background-image: url("ftp://example.com/nonexist.bmp"); }`);
           'red.bmp',
         ]);
 
-        var doc = (await xhr({
-          url: `${backend}/data/${itemId}/index.html`,
-          responseType: "document",
-        })).response;
+        var doc = await fetchDoc(`${backend}/data/${itemId}/index.html`);
         assert.strictEqual(doc.querySelector('img').getAttribute('src'), `red.bmp`);
         assert.strictEqual(doc.querySelector('a').getAttribute('href'), `${localhost}/capture_mergeCapture_again/attachment.txt`);
 
@@ -9034,10 +9002,7 @@ p { background-image: url("ftp://example.com/nonexist.bmp"); }`);
           'attachment.txt',
         ]);
 
-        var doc = (await xhr({
-          url: `${backend}/data/${itemId}/index.html`,
-          responseType: "document",
-        })).response;
+        var doc = await fetchDoc(`${backend}/data/${itemId}/index.html`);
         assert.strictEqual(doc.querySelector('img').getAttribute('src'), `green.bmp`);
         assert.strictEqual(doc.querySelector('a').getAttribute('href'), `attachment.txt`);
       });
@@ -9066,18 +9031,12 @@ p { background-image: url("ftp://example.com/nonexist.bmp"); }`);
           mergeCaptureInfo: {bookId, itemId},
         }, {cls: Capturer});
 
-        var doc = (await xhr({
-          url: `${backend}/data/${itemId}/index.html`,
-          responseType: "document",
-        })).response;
+        var doc = await fetchDoc(`${backend}/data/${itemId}/index.html`);
         var anchors = doc.querySelectorAll('a[href]');
         assert.strictEqual(anchors[0].getAttribute('href'), `redirected1-1.html#111`);
         assert.strictEqual(anchors[1].getAttribute('href'), `redirected1-2.xhtml#222`);
 
-        var doc = (await xhr({
-          url: `${backend}/data/${itemId}/other.html`,
-          responseType: "document",
-        })).response;
+        var doc = await fetchDoc(`${backend}/data/${itemId}/other.html`);
         var anchors = doc.querySelectorAll('a[href]');
         assert.strictEqual(anchors[0].getAttribute('href'), `redirected1-1.html#x111`);
         assert.strictEqual(anchors[1].getAttribute('href'), `redirected1-2.xhtml#x222`);
@@ -9206,10 +9165,7 @@ p { background-image: url("ftp://example.com/nonexist.bmp"); }`);
           mergeCaptureInfo: {bookId, itemId},
         }, {cls: Capturer});
 
-        var doc = (await xhr({
-          url: `${backend}/data/${itemId}/index.html`,
-          responseType: "document",
-        })).response;
+        var doc = await fetchDoc(`${backend}/data/${itemId}/index.html`);
 
         var anchors = doc.querySelectorAll('a[href]');
         assert.strictEqual(anchors[0].getAttribute('href'), `redirected1-1.html#111`);

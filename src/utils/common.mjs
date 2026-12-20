@@ -3271,6 +3271,14 @@ async function xhr(params = {}) {
   });
 }
 
+async function fetchDoc(url) {
+  return (await xhr({url, responseType: "document"})).response;
+}
+
+async function fetchText(url) {
+  return (await xhr({url, responseType: "text"})).response;
+}
+
 /**
  * Check for whether a server backend is set
  *
@@ -3543,6 +3551,8 @@ export {
   getBlankCanvasData,
   getOffsetInSource,
   xhr,
+  fetchDoc,
+  fetchText,
   hasServer,
   delay,
   isPromise,

@@ -7090,12 +7090,13 @@ Default3\
                   var doc = await utils.readFileAsDocument(data);
 
                   var url = doc.querySelector(tagName).getAttribute('src');
-                  var {response: doc} = await utils.xhr({url, responseType: 'document'});
+                  var doc = await utils.fetchDoc(url);
 
                   var url = doc.querySelector(tagName).getAttribute('src');
-                  var {response: doc} = await utils.xhr({url, responseType: 'document'});
+                  var doc = await utils.fetchDoc(url);
 
-                  assert.strictEqual(doc.querySelector(tagName).getAttribute('src'), 'urn:scrapbook:download:circular:url:https://example.com/frame1.html');
+                  var url = doc.querySelector(tagName).getAttribute('src');
+                  assert.strictEqual(url, 'urn:scrapbook:download:circular:url:https://example.com/frame1.html');
                 });
 
                 break;
@@ -7446,12 +7447,13 @@ Default3\
                     var doc = await utils.readFileAsDocument(data);
 
                     var url = doc.querySelector(tagName).getAttribute('data');
-                    var {response: doc} = await utils.xhr({url, responseType: 'document'});
+                    var doc = await utils.fetchDoc(url);
 
                     var url = doc.querySelector(tagName).getAttribute('data');
-                    var {response: doc} = await utils.xhr({url, responseType: 'document'});
+                    var doc = await utils.fetchDoc(url);
 
-                    assert.strictEqual(doc.querySelector(tagName).getAttribute('data'), 'urn:scrapbook:download:circular:url:https://example.com/frame1.html');
+                    var url = doc.querySelector(tagName).getAttribute('data');
+                    assert.strictEqual(url, 'urn:scrapbook:download:circular:url:https://example.com/frame1.html');
                   });
                 });
 
