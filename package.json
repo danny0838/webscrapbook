@@ -4,8 +4,11 @@
   "type": "module",
   "scripts": {
     "lint": "eslint",
-    "test": "mocha",
-    "dev": "npm run dev:chromium",
+    "test": "node test/browser-runner.js",
+    "test:chromium": "node test/browser-runner.js -b chromium",
+    "test:firefox": "node test/browser-runner.js -b firefox",
+    "test:node": "mocha",
+    "dev": "npm run dev:firefox",
     "dev:chromium": "node tools/build.js -t chromium -m dev",
     "dev:chromium2": "node tools/build.js -t chromium-mv2 -m dev",
     "dev:chromium3": "node tools/build.js -t chromium-mv3 -m dev",
@@ -18,7 +21,8 @@
     "pack:chromium3": "node tools/build.js -t chromium-mv3 -m pack",
     "pack:firefox": "node tools/build.js -t firefox -m pack",
     "pack:firefox2": "node tools/build.js -t firefox-mv2 -m pack",
-    "pack:firefox3": "node tools/build.js -t firefox-mv3 -m pack"
+    "pack:firefox3": "node tools/build.js -t firefox-mv3 -m pack",
+    "serve": "python test/server.py"
   },
   "devDependencies": {
     "@eslint/compat": "^1.4.0",

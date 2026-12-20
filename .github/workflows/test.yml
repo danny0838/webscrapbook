@@ -37,7 +37,7 @@ jobs:
         run: npm run lint
 
       - name: Quick tests
-        run: npm run test
+        run: npm run test:node
 
       - name: Verify package-lock is up-to-date
         run: |
@@ -349,4 +349,4 @@ jobs:
           }
 
           npm run "dev:$build"
-          node test/browser-runner.js $argsList
+          npm run test -- $argsList

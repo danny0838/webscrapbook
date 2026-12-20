@@ -157,7 +157,7 @@ async function main() {
       },
       target: {
         type: 'string',
-        default: 'chromium',
+        default: 'firefox',
         short: 't',
       },
       mode: {
@@ -174,7 +174,7 @@ Usage: node build.js [options ...]
 
 Options:
   -h, --help           Display usage help.
-  -t, --target=TARGET  Target browser. {chromium,firefox}[-{mv3,mv2}]
+  -t, --target=TARGET  Target browser. {firefox,chromium}[-{mv3,mv2}]
   -m, --mode=MODE      Mode of action. {dev,build,pack}
 `;
     process.stdout.write(usage);

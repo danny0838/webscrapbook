@@ -385,7 +385,7 @@ async function main() {
       },
       "browser": {
         type: "string",
-        default: "chromium",
+        default: "firefox",
         short: "b",
       },
       "exe-path": {
@@ -423,11 +423,11 @@ async function main() {
 
   if (args.values.help) {
     const usage = `\
-Usage: node ./test/browser-runner.js [options ...]
+Usage: npm run test [-- [options ...]]
 
 Options:
   -h, --help             Display usage help.
-  -b, --browser BROWSER  The browser to test. {chromium,firefox}
+  -b, --browser BROWSER  The browser to test. {firefox,chromium}
   -e, --exe-path PATH    The browser executable path.
   --headless             Launch the browser headlessly.
   --incognito            Launch the browser in incognito (private) mode.

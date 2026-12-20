@@ -6,31 +6,51 @@
 
 2. Install [Node.js](https://nodejs.org).
 
-3. Enter the project root and install dependicies:
-   ```
-   npm install
-   ```
+3. Enter the project root and run `npm ci` to install dependicies.
 
-## Install and test in the browser
+4. Install [Python](https://www.python.org) ≥ 3.8 and [PyWebScrapBook](https://github.com/danny0838/PyWebScrapBook). (Optional, for e2e capture and backend tests)
 
-1. Prepare development for the browser:
-   ```
-   npm run dev:chromium
-   ```
-   or
-   ```
-   npm run dev:firefox
-   ```
+5. Copy `src/test/config.json` to `src/test/config.local.json` and edit it to make sure that `server_port`, `server_port2`, and `backend_port` are available (not used by other applications).
 
-2. Open the browser, enter the `Extensions` manager, enable `Developer mode`, and click `Load unpacked` and load the `src` directory to install the extension.
+## Tests
 
-3. See [test/README.md](./test/README.md) for details about running tests.
+### Automated tests
+
+* **Firefox**: Run `npm run dev && npm run test` to build and run tests.
+
+* **Chromium**: Run `npm run dev:chromium && npm run test:chromium -- -e <path-to-cft>` to build and run tests for Chromium (where `<path-to-cft>` is the local path of **[Chrome for Testing](https://googlechromelabs.github.io/chrome-for-testing/)**, since standard Chrome does not support automation).
+
+* **Node.js**: Run `npm run test:node` to run tests for shared modules in Node environment.
+
+> Check `npm run test -- -h` for more available test options.
+
+### Manual tests
+
+1. Run `npm run dev:<browser>` to build for the specific browser.
+
+   > `<browser>` may be `firefox2`, `firefox3`, `chromium2`, `chromium3` for the corresponding variants of Firefox/Chromium and MV2/MV3; and `firefox` and `chromium` for the default MV variant.
+
+2. Load `src/` to install WebScrapBook as a temporary extension.
+
+   > To load an extension: open the browser, enter the `Extensions` manager, enable `Developer mode`, click `Load unpacked`, and pick the directory (or a file in the directory in Firefox).
+
+3. Run `npm run serve` to start the local test server, and tweak WebScrapBook option `Backend server > Address` to match `http://localhost:<backend_port>/`. (Optional, for e2e capture and backend tests)
+
+4. Load `test/external/` to install the external test extension. (Optional, for external messaging tests)
+
+5. Click on the action of the extension and choose `Tests` to select the tests to run.
+
+### Notes
+
+* It's recommended to use a different user account or profile of the browser, or use another build of browser (such as Firefox Developer Edition and Chrome for Testing) for tests.
+
+* For MV3 extension in Chromium, start the browser with `--allowlisted-extension-id=<extenison-id>` CLI argument to allow `webRequestBlocking` permission.
+
+* Tests may fail due to several uncertain issues of the browser, such as the time required for an async script to complete. Here are some hints for further investigation:
+  * **Run tests repeatedly**: varying fails/errors suggest there's an issue of the browser or somewhere rather than the extension itself.
+  * **Clear browser cache**: to avoid fails due to retrieving outdated testing page content.
+  * **Use clean profile**: in Chromium, tests could get repeatedly fail for a long living user account, and shifting to another user resolves it. In Firefox, this can resolve a profile issue after version change.
 
 ## Build extension package(s)
 
-Enter the project root and run:
-```
-npm run pack
-```
-
-Built files will be available in `dist`.
+Enter the project root and run `npm run pack` to build and pack. The packed extension installers will be available in `dist`.
