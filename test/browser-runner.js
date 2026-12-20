@@ -328,6 +328,7 @@ async function runTestSuite({browserName, exePath, headless, incognito, grep, re
     });
     mocha.addFile(path.resolve(rootDir, "./test_browser.mjs"));
     mocha.addFile(path.resolve(rootDir, "./test_viewer.mjs"));
+    mocha.addFile(path.resolve(rootDir, "./test_editor.mjs"));
     mocha.addFile(path.resolve(rootDir, "./test_largefile.mjs"));
 
     await mocha.loadFilesAsync();
