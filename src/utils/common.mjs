@@ -2262,6 +2262,9 @@ async function readFileAsDataURL(blob) {
  * @return {Promise<string>}
  */
 async function readFileAsText(blob, charset = "UTF-8") {
+  if (charset === "UTF-8") {
+    return await blob.text();
+  }
   if (charset) {
     const event = await new Promise((resolve, reject) => {
       let reader = new FileReader();
