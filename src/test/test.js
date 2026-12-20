@@ -63,6 +63,7 @@ import {escapeRegExp} from "../utils/common.mjs";
   await import('./test_viewer_viewer.mjs');
   await import('./test_scrapbook_sitemap.mjs');
   await import('./test_capture.mjs');
+  await import('./test_editor.mjs');
   await import('./test_external.mjs');
 
   // run tests and expose global information
