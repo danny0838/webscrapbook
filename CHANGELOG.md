@@ -3,6 +3,12 @@
 * Versions before 1.0 are in initial development. APIs are not stable for these versions, even a `y` version can involve a breaking change, and only partial notable changes are summarized in this document. See full commit history in the source repository for details.
 * Backend server requirement in this document refers to the version of [`webscrapbook` Python package](https://github.com/danny0838/pywebscrapbook) (or PyWebScrapBook).
 
+## [2.28.0] - 2026-12-21
+* Fixed an issue of leftover temporary downloaded files when the downloaded file is manually saved to another path.
+* Fixed an issue where the content is cleared when cancling the editing of an unstyled sticky note.
+* Fixed an issue where an HTZ/MAFF archive in a frame cannot be loaded in Firefox >= 126.
+* Reworked the development tools and test suite.
+
 ## [2.27.3] - 2026-09-18
 * Fixed a potential SSRF-like leak for the viewer by guarding the loader page with a token.
 
