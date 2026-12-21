@@ -323,8 +323,6 @@ const CUSTOM_ELEMENT_NAME_LOADER_TEMPLATE = "(" + utils.compressJsFunc(function 
   }
 }) + ")(%names%)";
 
-const REBUILD_LINK_SVG_HREF_ATTRS = ['href', 'xlink:href'];
-
 class NodeSkipIteration extends Error {
   constructor(node, msg = 'The node should not be iterated deeper.') {
     super(msg);
@@ -3741,10 +3739,6 @@ class CaptureDocumentRewriter extends MapperMixin(CaptureDocumentRewriterBase) {
     this.rewriteAnchor(elem, "href");
   }
 
-  [`_handle_{${NS_MATHML}}`](elem) {
-    this.rewriteAnchor(elem, "href");
-  }
-
   /**
    * Escape the text content of a <script>-like element to be safe to save.
    *
@@ -3866,47 +3860,6 @@ class CaptureDocumentRewriter extends MapperMixin(CaptureDocumentRewriterBase) {
           }
           return response;
         });
-      }
-    }
-  }
-
-  rewriteSvgHref(elem, attr) {
-    if (!elem.hasAttribute(attr)) { return; }
-
-    const {baseUrlFinal, refUrl, docRefPolicy: refPolicy, tasks, settings, options} = this;
-
-    // check local link and rewrite url
-    const url = this.resolveLocalLink(elem.getAttribute(attr), baseUrlFinal);
-    this.captureRewriteAttr(elem, attr, url);
-
-    switch (options["capture.image"]) {
-      case "link":
-        // do nothing
-        break;
-      case "blank":
-      case "remove":
-        this.captureRewriteAttr(elem, attr, null);
-        break;
-      case "save-current":
-      case "save":
-      default: {
-        // skip further processing for non-absolute links
-        if (!utils.isUrlAbsolute(url)) {
-          break;
-        }
-
-        tasks.push(async () => {
-          const response = await this.downloadFile({
-            url,
-            refUrl,
-            refPolicy,
-            settings,
-            options,
-          });
-          this.captureRewriteAttr(elem, attr, response.url);
-          return response;
-        });
-        break;
       }
     }
   }
