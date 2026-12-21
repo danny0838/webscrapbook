@@ -6,7 +6,7 @@
 
 2. Install [Node.js](https://nodejs.org).
 
-3. Enter the project root and run `npm ci` to install dependicies.
+3. Enter the project root and run `npm ci` to install dependencies.
 
 4. Install [Python](https://www.python.org) ≥ 3.8 and [PyWebScrapBook](https://github.com/danny0838/PyWebScrapBook). (Optional, for e2e capture and backend tests)
 

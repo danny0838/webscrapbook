@@ -3441,7 +3441,7 @@ function validateGeoLocation(obj) {
 function debounce(func, {
   delay = 300,
   withFlusher = false,
-  withCancler = false,
+  withCanceler = false,
 } = {}) {
   let timer;
   const fn = (...args) => {
@@ -3454,7 +3454,7 @@ function debounce(func, {
       func(...args);
     };
   }
-  if (withCancler) {
+  if (withCanceler) {
     fn.cancel = () => {
       clearTimeout(timer);
     };

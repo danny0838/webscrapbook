@@ -12,7 +12,7 @@ const SPECIAL_ITEM_ID = new Set(['root', 'hidden', 'recycle']);
 // this should correspond with the lock stale time in the backend server
 const LOCK_STALE_TIME = 60 * 1000;
 
-const TRANSCATION_TREE_FILES_REGEX = /^(meta|toc)\d*\.js$/;
+const TRANSACTION_TREE_FILES_REGEX = /^(meta|toc)\d*\.js$/;
 
 class RequestError extends Error {
   constructor(message, response) {
@@ -528,7 +528,7 @@ class Book {
     let checksum = [];
     for (const file of data) {
       treeFiles.set(file.name, file);
-      if (TRANSCATION_TREE_FILES_REGEX.test(file.name) && file.type === 'file') {
+      if (TRANSACTION_TREE_FILES_REGEX.test(file.name) && file.type === 'file') {
         checksum.push([file.name, file.last_modified, file.size].join('\t'));
       }
     }
@@ -913,7 +913,7 @@ class Book {
         }
 
         for (const [filename] of this.treeFiles) {
-          if (TRANSCATION_TREE_FILES_REGEX.test(filename)) {
+          if (TRANSACTION_TREE_FILES_REGEX.test(filename)) {
             await this.server.request({
               url: this.treeUrl + filename,
               query: {
