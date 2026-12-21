@@ -838,6 +838,75 @@ async function createIframeFixture({
   });
 }
 
+function createSelectionDoc(code, {mimeType = "text/xml"} = {}) {
+  const doc = new DOMParser().parseFromString(mimeType === "text/xml" ? `<root>${code}</root>` : code, mimeType);
+
+  if (doc.querySelector("parsererror") && mimeType !== "text/html") {
+    throw new Error("Invalid XML");
+  }
+
+  const walker = doc.createTreeWalker(
+    doc.documentElement,
+    NodeFilter.SHOW_TEXT | NodeFilter.SHOW_COMMENT | NodeFilter.SHOW_CDATA_SECTION,
+  );
+  const nodes = [];
+  let node;
+  while ((node = walker.nextNode())) {
+    nodes.push(node);
+  }
+
+  const markers = {};
+  const stripMarker = (node) => {
+    const parent = node.parentNode;
+    const index = Array.prototype.indexOf.call(parent.childNodes, node);
+    const text = node.nodeValue;
+    const re = /[{}]/g;
+    const m = re.exec(text);
+    if (!m) { return; }
+
+    if (markers[m[0]]) {
+      throw new Error(`Duplicated ${m[0]} marker`);
+    }
+
+    markers[m[0]] = (m.index === 0)
+      ? {node: parent, offset: index}
+      : (re.lastIndex === text.length)
+        ? {node: parent, offset: index + 1}
+        : {node, offset: m.index};
+
+    node.nodeValue = text.slice(0, m.index) + text.slice(re.lastIndex);
+    if (!node.nodeValue) {
+      node.remove();
+      return;
+    }
+
+    // loop until no match
+    stripMarker(node);
+  };
+  for (const node of nodes) {
+    stripMarker(node);
+  }
+
+  if (!markers["{"]) {
+    throw new Error("Missing { marker");
+  }
+  if (!markers["}"]) {
+    throw new Error("Missing } marker");
+  }
+
+  const range = doc.createRange();
+  {
+    const {node, offset} = markers["{"];
+    range.setStart(node, offset);
+  }
+  {
+    const {node, offset} = markers["}"];
+    range.setEnd(node, offset);
+  }
+
+  return {doc, range};
+}
+
 async function runControlledTest(obj, method, fn, tester) {
   const doneSignal = {};
   const stub = sinon.stub(obj, method).callsFake(function (...args) {
@@ -886,5 +955,6 @@ export {
   createNodeFixture,
   createDocFixture,
   createIframeFixture,
+  createSelectionDoc,
   runControlledTest,
 };

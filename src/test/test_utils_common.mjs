@@ -1,7 +1,7 @@
 import {
   MochaQuery as $, assert,
   encodeText, cssRegex,
-  createDocFixture,
+  createDocFixture, createSelectionDoc,
   GREEN_BMP_B64,
 } from "./unittest.mjs";
 import sinon from "./lib/sinon-esm.js";
@@ -3383,14 +3383,11 @@ div { image-background: var(${/(--sb(\d+)-2)/}); }`;
     let doc, p, a, b, c, range;
 
     beforeEach(function () {
-      doc = createDocFixture({code: '<p id="p"><span id="a">AAA</span><span id="b">BBB</span><span id="c">CCC</span></p>'});
+      ({doc, range} = createSelectionDoc('<p id="p">{<span id="a">AAA</span><span id="b">B}BB</span><span id="c">CCC</span></p>', {mimeType: 'text/html'}));
       p = doc.querySelector('#p');
       a = doc.querySelector('#a');
       b = doc.querySelector('#b');
       c = doc.querySelector('#c');
-      range = doc.createRange();
-      range.setStart(p, 0);
-      range.setEnd(b.firstChild, 1);
     });
 
     it('should return fully contained element nodes by default', function () {
@@ -3426,9 +3423,7 @@ div { image-background: var(${/(--sb(\d+)-2)/}); }`;
     });
 
     it('should collect ranges from a selection', function () {
-      const doc = createDocFixture({code: '<p>foo</p>'});
-      const range = doc.createRange();
-      range.selectNodeContents(doc.querySelector('p'));
+      const {doc, range} = createSelectionDoc('<p>{foo}</p>', {mimeType: 'text/html'});
       const sel = {rangeCount: 1, getRangeAt: () => range};
       const ranges = utils.getSelectionRanges(sel);
       assert.strictEqual(ranges.length, 1);
@@ -3442,34 +3437,203 @@ div { image-background: var(${/(--sb(\d+)-2)/}); }`;
   });
 
   $describe.skipIf($.noBrowser)('getSafeRanges()', function () {
-    it('should return a single range for a selection within one text node', function () {
-      const doc = createDocFixture({code: '<p id="p">foobar</p>'});
-      const text = doc.querySelector('#p').firstChild;
-      const range = doc.createRange();
-      range.setStart(text, 1);
-      range.setEnd(text, 4);
-      const parts = utils.getSafeRanges(range);
-      assert.strictEqual(parts.length, 1);
-      assert.strictEqual(parts[0].toString(), 'oob');
+    function formatRanges(doc, range) {
+      return utils.getSafeRanges(range)
+        .map((part) => {
+          const div = doc.createElement('div');
+          div.appendChild(part.cloneContents());
+          return div.innerHTML;
+        })
+        .filter(Boolean);
+    }
+
+    it('should split nodes from startContainer to commonAncestorContainer', function () {
+      const CASES = [
+        {
+          input: '<ns>{tss<ns2>ts2</ns2>tse</ns><nm>tm</nm><ne>t}e</ne>',
+          expected: ['tss<ns2>ts2</ns2>tse', '<nm>tm</nm>', 't'],
+        },
+        {
+          input: '<ns>ts{s<ns2>ts2</ns2>tse</ns><nm>tm</nm><ne>t}e</ne>',
+          expected: ['s', '<ns2>ts2</ns2>tse', '<nm>tm</nm>', 't'],
+        },
+        {
+          input: '<ns>tss{<ns2>ts2</ns2>tse</ns><nm>tm</nm><ne>t}e</ne>',
+          expected: ['<ns2>ts2</ns2>tse', '<nm>tm</nm>', 't'],
+        },
+        {
+          input: '<ns>tss<ns2>{ts2</ns2>tse</ns><nm>tm</nm><ne>t}e</ne>',
+          expected: ['ts2', 'tse', '<nm>tm</nm>', 't'],
+        },
+        {
+          input: '<ns>tss<ns2>ts{2</ns2>tse</ns><nm>tm</nm><ne>t}e</ne>',
+          expected: ['2', 'tse', '<nm>tm</nm>', 't'],
+        },
+        {
+          input: '<ns>tss<ns2>ts2{</ns2>tse</ns><nm>tm</nm><ne>t}e</ne>',
+          expected: ['tse', '<nm>tm</nm>', 't'],
+        },
+        {
+          input: '<ns>tss<ns2>ts2</ns2>{tse</ns><nm>tm</nm><ne>t}e</ne>',
+          expected: ['tse', '<nm>tm</nm>', 't'],
+        },
+        {
+          input: '<ns>tss<ns2>ts2</ns2>ts{e</ns><nm>tm</nm><ne>t}e</ne>',
+          expected: ['e', '<nm>tm</nm>', 't'],
+        },
+        {
+          input: '<ns>tss<ns2>ts2</ns2>tse{</ns><nm>tm</nm><ne>t}e</ne>',
+          expected: ['<nm>tm</nm>', 't'],
+        },
+        {
+          input: '<ns>t{s</ns><nm>tm</nm>}',
+          expected: ['s', '<nm>tm</nm>'],
+        },
+      ];
+
+      for (let i = 0; i < CASES.length; i++) {
+        const {input, expected} = CASES[i];
+        const {doc, range} = createSelectionDoc(input);
+        assert.notStrictEqual(range.startContainer, range.commonAncestorContainer, input);
+        assert.deepEqual(formatRanges(doc, range), expected, input);
+      }
     });
 
-    it('should split a cross-element selection into element-bounded parts', function () {
-      const doc = createDocFixture({code: '<div id="o"><span id="m1">1</span>mid<span id="m2">2</span></div>'});
-      const range = doc.createRange();
-      range.setStart(doc.querySelector('#m1').firstChild, 0);
-      range.setEnd(doc.querySelector('#m2').firstChild, 1);
-      const texts = utils.getSafeRanges(range).filter((r) => r.toString() !== '').map((r) => r.toString());
-      assert.deepEqual(texts, ['1', 'mid', '2']);
+    it('should split nodes from endContainer to commonAncestorContainer', function () {
+      const CASES = [
+        {
+          input: '<ns>t{s</ns><nm>tm</nm><ne>tes<ne2>te2</ne2>tee}</ne>',
+          expected: ['s', '<nm>tm</nm>', 'tes<ne2>te2</ne2>tee'],
+        },
+        {
+          input: '<ns>t{s</ns><nm>tm</nm><ne>tes<ne2>te2</ne2>te}e</ne>',
+          expected: ['s', '<nm>tm</nm>', 'tes<ne2>te2</ne2>', 'te'],
+        },
+        {
+          input: '<ns>t{s</ns><nm>tm</nm><ne>tes<ne2>te2</ne2>}tee</ne>',
+          expected: ['s', '<nm>tm</nm>', 'tes<ne2>te2</ne2>'],
+        },
+        {
+          input: '<ns>t{s</ns><nm>tm</nm><ne>tes<ne2>te2}</ne2>tee</ne>',
+          expected: ['s', '<nm>tm</nm>', 'tes', 'te2'],
+        },
+        {
+          input: '<ns>t{s</ns><nm>tm</nm><ne>tes<ne2>te}2</ne2>tee</ne>',
+          expected: ['s', '<nm>tm</nm>', 'tes', 'te'],
+        },
+        {
+          input: '<ns>t{s</ns><nm>tm</nm><ne>tes<ne2>}te2</ne2>tee</ne>',
+          expected: ['s', '<nm>tm</nm>', 'tes'],
+        },
+        {
+          input: '<ns>t{s</ns><nm>tm</nm><ne>tes}<ne2>te2</ne2>tee</ne>',
+          expected: ['s', '<nm>tm</nm>', 'tes'],
+        },
+        {
+          input: '<ns>t{s</ns><nm>tm</nm><ne>te}s<ne2>te2</ne2>tee</ne>',
+          expected: ['s', '<nm>tm</nm>', 'te'],
+        },
+        {
+          input: '<ns>t{s</ns><nm>tm</nm><ne>}tes<ne2>te2</ne2>tee</ne>',
+          expected: ['s', '<nm>tm</nm>'],
+        },
+        {
+          input: '{<nm>tm</nm><ne>t}e</ne>',
+          expected: ['<nm>tm</nm>', 't'],
+        },
+      ];
+
+      for (let i = 0; i < CASES.length; i++) {
+        const {input, expected} = CASES[i];
+        const {doc, range} = createSelectionDoc(input);
+        assert.notStrictEqual(range.endContainer, range.commonAncestorContainer, input);
+        assert.deepEqual(formatRanges(doc, range), expected, input);
+      }
     });
 
-    it('should cover the same content as the original range', function () {
-      const doc = createDocFixture({code: '<div id="o">a<span id="m">bcd</span>e</div>'});
-      const o = doc.querySelector('#o');
-      const range = doc.createRange();
-      range.setStart(o.firstChild, 0);
-      range.setEnd(doc.querySelector('#m').firstChild, 2);
-      const parts = utils.getSafeRanges(range);
-      assert.strictEqual(parts.map((r) => r.toString()).join(''), range.toString());
+    it('should include the middle part in one range', function () {
+      const CASES = [
+        {
+          input: '{<nm>tm</nm>}',
+          expected: ['<nm>tm</nm>'],
+        },
+        {
+          input: '{<nm>tms<nm2>tm2</nm2>tme</nm>}',
+          expected: ['<nm>tms<nm2>tm2</nm2>tme</nm>'],
+        },
+        {
+          input: '<ns>t{s</ns><nm>tms<nm2>tm2</nm2>tme</nm><ne>t}e</ne>',
+          expected: ['s', '<nm>tms<nm2>tm2</nm2>tme</nm>', 't'],
+        },
+        {
+          input: '<ns><n1>t1</n1>{<n2>t2</n2></ns><nm>tm</nm><ne><n1>t1</n1>}<n2>t2</n2></ne>',
+          expected: ['<n2>t2</n2>', '<nm>tm</nm>', '<n1>t1</n1>'],
+        },
+      ];
+
+      for (let i = 0; i < CASES.length; i++) {
+        const {input, expected} = CASES[i];
+        const {doc, range} = createSelectionDoc(input);
+        assert.deepEqual(formatRanges(doc, range), expected, input);
+      }
+    });
+
+    it('should split text-like nodes', function () {
+      const CASES = [
+        {
+          input: 'f{oob}ar',
+          expected: ['oob'],
+        },
+        {
+          input: '<!--com{men}t-->',
+          expected: ['<!--men-->'],
+        },
+        {
+          input: '<![CDATA[com{men}t]]>',
+          expected: ['<![CDATA[men]]>'],
+        },
+        {
+          input: 'xy{}z',
+          expected: [],
+        },
+      ];
+
+      for (let i = 0; i < CASES.length; i++) {
+        const {input, expected} = CASES[i];
+        const {doc, range} = createSelectionDoc(input);
+        assert.deepEqual(formatRanges(doc, range), expected, input);
+      }
+    });
+
+    $it.xfail()('should merge starting or ending text-like node with the middle part', function () {
+      const CASES = [
+        {
+          input: 't{s<nm>tm</nm><ne>t}e</ne>',
+          expected: ['s<nm>tm</nm>', 't'],
+        },
+        {
+          input: '<ns>t{s</ns><nm>tm</nm>t}e',
+          expected: ['s', '<nm>tm</nm>t'],
+        },
+        {
+          input: 't{s<nm>tm</nm>t}e',
+          expected: ['s<nm>tm</nm>t'],
+        },
+        {
+          input: '<!--t{s--><nm>tm</nm><!--t}e-->',
+          expected: ['<!--s--><nm>tm</nm><!--t-->'],
+        },
+        {
+          input: '<![CDATA[t{s]]><nm>tm</nm><![CDATA[t}e]]>',
+          expected: ['<![CDATA[s]]><nm>tm</nm><![CDATA[t]]>'],
+        },
+      ];
+
+      for (let i = 0; i < CASES.length; i++) {
+        const {input, expected} = CASES[i];
+        const {doc, range} = createSelectionDoc(input);
+        assert.deepEqual(formatRanges(doc, range), expected, input);
+      }
     });
   });
 
@@ -3479,10 +3643,7 @@ div { image-background: var(${/(--sb(\d+)-2)/}); }`;
     });
 
     it('should split and flatten the parts of each range', function () {
-      const doc = createDocFixture({code: '<div id="o"><span id="m1">1</span>mid<span id="m2">2</span></div>'});
-      const range = doc.createRange();
-      range.setStart(doc.querySelector('#m1').firstChild, 0);
-      range.setEnd(doc.querySelector('#m2').firstChild, 1);
+      const {doc, range} = createSelectionDoc('<div id="o"><span id="m1">{1</span>mid<span id="m2">2}</span></div>', {mimeType: 'text/html'});
       const texts = utils.getSafeSelectionRanges([range]).filter((r) => r.toString() !== '').map((r) => r.toString());
       assert.deepEqual(texts, ['1', 'mid', '2']);
     });
