@@ -2,7 +2,7 @@ import {
   MochaQuery as $, assert,
   createDocFixture,
 } from "./unittest.mjs";
-import {NS_SVG, NS_XLINK, NS_MATHML} from "../utils/common.mjs";
+import {NS_HTML, NS_SVG, NS_XLINK, NS_MATHML} from "../utils/common.mjs";
 import sinon from "./lib/sinon-esm.js";
 import {Viewer} from "../viewer/viewer.mjs";
 import {ViewerDocumentRewriter} from "../viewer/doc-handler.mjs";
@@ -28,7 +28,7 @@ describe('viewer/doc-handler.mjs', function () {
     }
 
     describe('#rewriteRecursively()', function () {
-      it('should visit all elements with the switched root names', function () {
+      it('should visit all elements with the per-element namespace', function () {
         const rewriter = new ViewerDocumentRewriter();
         const doc = createDocFixture({
           name: "html",
@@ -42,8 +42,8 @@ describe('viewer/doc-handler.mjs', function () {
           ],
         });
         const visited = [];
-        rewriter.rewriteRecursively(doc.documentElement, "html", function (elem, rootName) {
-          visited.push(`${elem.id || elem.nodeName}:${rootName}`);
+        rewriter.rewriteRecursively(doc.documentElement, function (elem) {
+          visited.push(`${elem.id || elem.nodeName}:${elem.namespaceURI === NS_SVG ? "svg" : "html"}`);
           return elem;
         });
         assert.ok(visited.includes("a:html"));
@@ -59,7 +59,7 @@ describe('viewer/doc-handler.mjs', function () {
           children: [{name: "div", id: "a", children: [{name: "span", id: "b"}]}],
         });
         const visited = [];
-        rewriter.rewriteRecursively(doc.documentElement, "html", function (elem) {
+        rewriter.rewriteRecursively(doc.documentElement, function (elem) {
           visited.push(elem.id || elem.nodeName);
           return elem.id === "a" ? null : elem;
         });
@@ -104,7 +104,7 @@ describe('viewer/doc-handler.mjs', function () {
         assert.ok(doc.querySelector("iframe").getAttribute("src").startsWith("blob:"));
       });
 
-      it('should dispatch an anchor element in an SVG document by the root name', async function () {
+      it('should dispatch rewriting by the element namespace (anchor inside an SVG subtree)', async function () {
         const doc = createDocFixture({
           name: "svg", ns: NS_SVG,
           children: [{name: "a", attrs: {href: `${VIRTUAL_BASE}img/a.png`}, text: "x"}],
@@ -460,6 +460,19 @@ describe('viewer/doc-handler.mjs', function () {
           assert.strictEqual(doc.querySelector("#t").getAttributeNS(NS_XLINK, "href"), pngUrl());
         });
 
+        it('should rewrite an in-zip xlink:href bound to a non-"xlink" prefix', async function () {
+          const doc = await rewriteSvg({name: "use", ns: NS_SVG, id: "t", attrs: [["x:href", `${VIRTUAL_BASE}img/a.png`, NS_XLINK]]});
+          assert.strictEqual(doc.querySelector("#t").getAttributeNS(NS_XLINK, "href"), pngUrl());
+        });
+
+        it('should reduce a self xlink:href to its hash', async function () {
+          const doc = await rewriteSvg(
+            {name: "use", ns: NS_SVG, id: "t", attrs: [["xlink:href", `${VIRTUAL_BASE}img/a.png#frag`, NS_XLINK]]},
+            {inZipPath: "img/a.png"},
+          );
+          assert.strictEqual(doc.querySelector("#t").getAttributeNS(NS_XLINK, "href"), "#frag");
+        });
+
         it('should reduce a self href to its hash', async function () {
           const doc = await rewriteSvg(
             {name: "a", ns: NS_SVG, id: "t", attrs: {href: `${VIRTUAL_BASE}img/a.png#frag`}},
@@ -492,6 +505,24 @@ describe('viewer/doc-handler.mjs', function () {
             {inZipPath: "sub/page.html"},
           );
           assert.strictEqual(doc.querySelector("#t").getAttribute("href"), "#frag");
+        });
+      });
+
+      context('namespaceURI-based tag handling', function () {
+        it('should treat an <svg> inheriting the XHTML namespace as HTML', async function () {
+          // A parsed HTML file always places <svg> in the SVG namespace, so the
+          // realistic case of a "svg" element outside it is an XHTML document
+          // whose <svg> has no xmlns mapped to SVG and inherits the XHTML
+          // default (HTML) namespace. It and its children must go through the
+          // HTML handlers; legacy nodeName-based switching would switch the
+          // whole subtree to the SVG branch, which does not rewrite an img src.
+          const doc = createDocFixture({
+            type: "xhtml",
+            code: `<!DOCTYPE html><html xmlns="${NS_HTML}"><head></head><body><svg id="s"><img id="t" src="${VIRTUAL_BASE}img/a.png"/></svg></body></html>`,
+          });
+          await ViewerDocumentRewriter.run(doc, {viewer, inZipPath: "index.xhtml", recurseChain: []});
+          assert.strictEqual(doc.querySelector("#s").namespaceURI, NS_HTML);
+          assert.strictEqual(doc.querySelector("#t").getAttribute("src"), pngUrl());
         });
       });
     });

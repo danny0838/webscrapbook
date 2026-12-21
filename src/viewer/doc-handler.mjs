@@ -2,6 +2,7 @@
  * Class of the document rewriter for the viewer.
  *****************************************************************************/
 
+import {NS_HTML, NS_SVG, NS_XLINK, NS_MATHML} from "../utils/common.mjs";
 import * as utils from "../utils/common.mjs";
 import {BaseDocumentRewriter} from "../utils/doc-handler.mjs";
 
@@ -36,7 +37,7 @@ class ViewerDocumentRewriter extends BaseDocumentRewriter {
     const rootNode = this.initRootNode();
 
     // inspect all nodes (and register async tasks)
-    this.rewriteRecursively(rootNode, rootNode.nodeName.toLowerCase(), this.rewriteNode);
+    this.rewriteRecursively(rootNode, this.rewriteNode);
 
     this.initHeadNode();
 
@@ -82,25 +83,16 @@ class ViewerDocumentRewriter extends BaseDocumentRewriter {
   }
 
   /**
-   * Call the callback on the element and all its descendants. The switching
-   * of the root name tracks the embedded "documents" (SVG and MathML).
+   * Call the callback on the element and all its descendants.
    *
    * The callback should return a falsy value if the elem is removed from DOM.
    *
    * @param {Element} elem
-   * @param {string} rootName
    * @param {Function} callback
    * @return {*} The result of the callback for the element.
    */
-  rewriteRecursively(elem, rootName, callback) {
-    const nodeName = elem.nodeName.toLowerCase();
-
-    // switch rootName for certain embedded "document"
-    if (["svg", "math"].includes(nodeName)) {
-      rootName = nodeName;
-    }
-
-    const result = callback.call(this, elem, rootName);
+  rewriteRecursively(elem, callback) {
+    const result = callback.call(this, elem);
 
     // skip processing children if elem is removed from DOM
     if (result) {
@@ -110,7 +102,7 @@ class ViewerDocumentRewriter extends BaseDocumentRewriter {
         // is removed in this run
         next = child.nextElementSibling;
 
-        this.rewriteRecursively(child, rootName, callback);
+        this.rewriteRecursively(child, callback);
 
         child = next;
       }
@@ -129,18 +121,17 @@ class ViewerDocumentRewriter extends BaseDocumentRewriter {
 
   /**
    * @param {Element} elem
-   * @param {string} rootName
    * @return {Element}
    */
-  rewriteNode(elem, rootName) {
-    this[`_handle_${rootName}`]?.(elem);
+  rewriteNode(elem) {
+    this[`_handle_{${elem.namespaceURI}}`]?.(elem);
     return elem;
   }
 
   /**
    * @param {Element} elem
    */
-  _handle_html_meta(elem) {
+  [`_handle_{${NS_HTML}}meta`](elem) {
     const {viewer, refUrl, recurseChain, tasks} = this;
 
     if (!elem.matches('meta[http-equiv="refresh"][content]')) { return; }
@@ -194,7 +185,7 @@ Redirecting to: <a href="${utils.escapeHtml(info.url)}">${utils.escapeHtml(info.
   /**
    * @param {Element} elem
    */
-  _handle_html_link(elem) {
+  [`_handle_{${NS_HTML}}link`](elem) {
     const {viewer, refUrl, tasks} = this;
 
     if (!elem.hasAttribute("href")) { return; }
@@ -219,7 +210,7 @@ Redirecting to: <a href="${utils.escapeHtml(info.url)}">${utils.escapeHtml(info.
   /**
    * @param {Element} elem
    */
-  _handle_html_style(elem) {
+  [`_handle_{${NS_HTML}}style`](elem) {
     const {viewer, refUrl, recurseChain, tasks} = this;
 
     tasks[tasks.length] =
@@ -232,7 +223,7 @@ Redirecting to: <a href="${utils.escapeHtml(info.url)}">${utils.escapeHtml(info.
   /**
    * @param {Element} elem
    */
-  _handle_html_script(elem) {
+  [`_handle_{${NS_HTML}}script`](elem) {
     if (!elem.hasAttribute("src")) { return; }
 
     elem.setAttribute("src", this.rewriteUrl(elem.getAttribute("src"), this.refUrl));
@@ -248,35 +239,35 @@ Redirecting to: <a href="${utils.escapeHtml(info.url)}">${utils.escapeHtml(info.
   /**
    * @param {Element} elem
    */
-  _handle_html_body(elem) {
-    return this._handle_html_td(elem);
+  [`_handle_{${NS_HTML}}body`](elem) {
+    return this[`_handle_{${NS_HTML}}td`](elem);
   }
 
   /**
    * @param {Element} elem
    */
-  _handle_html_table(elem) {
-    return this._handle_html_td(elem);
+  [`_handle_{${NS_HTML}}table`](elem) {
+    return this[`_handle_{${NS_HTML}}td`](elem);
   }
 
   /**
    * @param {Element} elem
    */
-  _handle_html_tr(elem) {
-    return this._handle_html_td(elem);
+  [`_handle_{${NS_HTML}}tr`](elem) {
+    return this[`_handle_{${NS_HTML}}td`](elem);
   }
 
   /**
    * @param {Element} elem
    */
-  _handle_html_th(elem) {
-    return this._handle_html_td(elem);
+  [`_handle_{${NS_HTML}}th`](elem) {
+    return this[`_handle_{${NS_HTML}}td`](elem);
   }
 
   /**
    * @param {Element} elem
    */
-  _handle_html_td(elem) {
+  [`_handle_{${NS_HTML}}td`](elem) {
     // deprecated: background attribute (deprecated since HTML5)
     if (elem.hasAttribute("background")) {
       elem.setAttribute("background", this.rewriteUrl(elem.getAttribute("background"), this.refUrl));
@@ -286,14 +277,14 @@ Redirecting to: <a href="${utils.escapeHtml(info.url)}">${utils.escapeHtml(info.
   /**
    * @param {Element} elem
    */
-  _handle_html_frame(elem) {
-    return this._handle_html_iframe(elem);
+  [`_handle_{${NS_HTML}}frame`](elem) {
+    return this[`_handle_{${NS_HTML}}iframe`](elem);
   }
 
   /**
    * @param {Element} elem
    */
-  _handle_html_iframe(elem) {
+  [`_handle_{${NS_HTML}}iframe`](elem) {
     const {viewer, refUrl, recurseChain, tasks} = this;
 
     if (!elem.hasAttribute("src")) { return; }
@@ -324,7 +315,7 @@ Redirecting to: <a href="${utils.escapeHtml(info.url)}">${utils.escapeHtml(info.
   /**
    * @param {Element} elem
    */
-  _handle_html_a(elem) {
+  [`_handle_{${NS_HTML}}a`](elem) {
     const {viewer, refUrl, inZipPath} = this;
 
     if (!elem.hasAttribute("href")) { return; }
@@ -346,14 +337,14 @@ Redirecting to: <a href="${utils.escapeHtml(info.url)}">${utils.escapeHtml(info.
   /**
    * @param {Element} elem
    */
-  _handle_html_area(elem) {
-    return this._handle_html_a(elem);
+  [`_handle_{${NS_HTML}}area`](elem) {
+    return this[`_handle_{${NS_HTML}}a`](elem);
   }
 
   /**
    * @param {Element} elem
    */
-  _handle_html_img(elem) {
+  [`_handle_{${NS_HTML}}img`](elem) {
     const {refUrl} = this;
 
     if (elem.hasAttribute("src")) {
@@ -371,7 +362,7 @@ Redirecting to: <a href="${utils.escapeHtml(info.url)}">${utils.escapeHtml(info.
   /**
    * @param {Element} elem
    */
-  _handle_html_audio(elem) {
+  [`_handle_{${NS_HTML}}audio`](elem) {
     if (elem.hasAttribute("src")) {
       elem.setAttribute("src", this.rewriteUrl(elem.getAttribute("src"), this.refUrl));
     }
@@ -380,7 +371,7 @@ Redirecting to: <a href="${utils.escapeHtml(info.url)}">${utils.escapeHtml(info.
   /**
    * @param {Element} elem
    */
-  _handle_html_video(elem) {
+  [`_handle_{${NS_HTML}}video`](elem) {
     const {refUrl} = this;
 
     if (elem.hasAttribute("src")) {
@@ -394,7 +385,7 @@ Redirecting to: <a href="${utils.escapeHtml(info.url)}">${utils.escapeHtml(info.
   /**
    * @param {Element} elem
    */
-  _handle_html_source(elem) {
+  [`_handle_{${NS_HTML}}source`](elem) {
     const {refUrl} = this;
 
     if (elem.hasAttribute("src")) {
@@ -412,7 +403,7 @@ Redirecting to: <a href="${utils.escapeHtml(info.url)}">${utils.escapeHtml(info.
   /**
    * @param {Element} elem
    */
-  _handle_html_track(elem) {
+  [`_handle_{${NS_HTML}}track`](elem) {
     if (elem.hasAttribute("src")) {
       elem.setAttribute("src", this.rewriteUrl(elem.getAttribute("src"), this.refUrl));
     }
@@ -421,7 +412,7 @@ Redirecting to: <a href="${utils.escapeHtml(info.url)}">${utils.escapeHtml(info.
   /**
    * @param {Element} elem
    */
-  _handle_html_embed(elem) {
+  [`_handle_{${NS_HTML}}embed`](elem) {
     if (!elem.hasAttribute("src")) { return; }
 
     elem.setAttribute("src", this.rewriteUrl(elem.getAttribute("src"), this.refUrl));
@@ -437,7 +428,7 @@ Redirecting to: <a href="${utils.escapeHtml(info.url)}">${utils.escapeHtml(info.
   /**
    * @param {Element} elem
    */
-  _handle_html_object(elem) {
+  [`_handle_{${NS_HTML}}object`](elem) {
     if (!elem.hasAttribute("data")) { return; }
 
     elem.setAttribute("data", this.rewriteUrl(elem.getAttribute("data"), this.refUrl));
@@ -453,7 +444,7 @@ Redirecting to: <a href="${utils.escapeHtml(info.url)}">${utils.escapeHtml(info.
   /**
    * @param {Element} elem
    */
-  _handle_html_applet(elem) {
+  [`_handle_{${NS_HTML}}applet`](elem) {
     if (elem.hasAttribute("code")) {
       elem.setAttribute("code", this.rewriteUrl(elem.getAttribute("code"), this.refUrl));
 
@@ -480,7 +471,7 @@ Redirecting to: <a href="${utils.escapeHtml(info.url)}">${utils.escapeHtml(info.
   /**
    * @param {Element} elem
    */
-  _handle_html_form(elem) {
+  [`_handle_{${NS_HTML}}form`](elem) {
     if (elem.hasAttribute("action")) {
       elem.setAttribute("action", this.rewriteUrl(elem.getAttribute("action"), this.refUrl));
     }
@@ -489,7 +480,7 @@ Redirecting to: <a href="${utils.escapeHtml(info.url)}">${utils.escapeHtml(info.
   /**
    * @param {Element} elem
    */
-  _handle_html_input(elem) {
+  [`_handle_{${NS_HTML}}input`](elem) {
     switch (elem.type.toLowerCase()) {
       // images: input
       case "image":
@@ -503,9 +494,8 @@ Redirecting to: <a href="${utils.escapeHtml(info.url)}">${utils.escapeHtml(info.
   /**
    * @param {Element} elem
    */
-  _handle_html(elem) {
-    const localName = elem.nodeName.toLowerCase();
-    this[`_handle_html_${localName}`]?.(elem);
+  [`_handle_{${NS_HTML}}`](elem) {
+    this[`_handle_{${NS_HTML}}${elem.localName}`]?.(elem);
 
     if (elem.hasAttribute("style")) {
       const {viewer, refUrl, recurseChain, tasks} = this;
@@ -520,43 +510,36 @@ Redirecting to: <a href="${utils.escapeHtml(info.url)}">${utils.escapeHtml(info.
   /**
    * @param {Element} elem
    */
-  _handle_svg(elem) {
+  [`_handle_{${NS_SVG}}`](elem) {
     const {viewer, inZipPath, refUrl} = this;
 
-    if (elem.hasAttribute("href")) {
-      const info = viewer.parseUrl(elem.getAttribute("href"), refUrl);
+    // "href" (null namespace, SVG 2) and "xlink:href" (XLink namespace,
+    // legacy). Read and write via the namespace so that any prefix bound to
+    // XLink (not only the literal "xlink:") is handled.
+    for (const ns of [null, NS_XLINK]) {
+      if (!elem.hasAttributeNS(ns, "href")) { continue; }
+
+      const info = viewer.parseUrl(elem.getAttributeNS(ns, "href"), refUrl);
+      let url;
       if (info.inZip) {
         if (info.inZipPath !== inZipPath) {
-          elem.setAttribute("href", info.url);
+          url = info.url;
         } else {
           // link to self
-          elem.setAttribute("href", info.hash || "#");
+          url = info.hash || "#";
         }
       } else {
         // link target is not in the zip
-        elem.setAttribute("href", info.url);
+        url = info.url;
       }
-    }
-    if (elem.hasAttribute("xlink:href")) {
-      const info = viewer.parseUrl(elem.getAttribute("xlink:href"), refUrl);
-      if (info.inZip) {
-        if (info.inZipPath !== inZipPath) {
-          elem.setAttribute("xlink:href", info.url);
-        } else {
-          // link to self
-          elem.setAttribute("xlink:href", info.hash || "#");
-        }
-      } else {
-        // link target is not in the zip
-        elem.setAttribute("xlink:href", info.url);
-      }
+      elem.setAttributeNS(ns, ns === null ? "href" : "xlink:href", url);
     }
   }
 
   /**
    * @param {Element} elem
    */
-  _handle_math(elem) {
+  [`_handle_{${NS_MATHML}}`](elem) {
     const {viewer, inZipPath, refUrl} = this;
 
     if (elem.hasAttribute("href")) {
