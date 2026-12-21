@@ -3351,4 +3351,140 @@ div { image-background: var(${/(--sb(\d+)-2)/}); }`;
       });
     });
   });
+
+  $describe.skipIf($.noBrowser)('getSelection()', function () {
+    it('should get the document selection', function () {
+      const sel = document.getSelection();
+      const saved = utils.getSelectionRanges(sel);
+      sel.removeAllRanges();
+      const elem = document.createElement('div');
+      elem.textContent = 'foo';
+      document.body.appendChild(elem);
+      try {
+        const range = document.createRange();
+        range.selectNodeContents(elem);
+        sel.addRange(range);
+        assert.strictEqual(utils.getSelection(), sel);
+        assert.strictEqual(utils.getSelection().rangeCount, 1);
+        assert.strictEqual(utils.getSelection().getRangeAt(0).toString(), 'foo');
+      } finally {
+        elem.remove();
+        sel.removeAllRanges();
+        for (const r of saved) { sel.addRange(r); }
+      }
+    });
+
+    it('should accept an explicit root node', function () {
+      assert.strictEqual(utils.getSelection(document), utils.getSelection());
+    });
+  });
+
+  $describe.skipIf($.noBrowser)('getSelectedNodes()', function () {
+    let doc, p, a, b, c, range;
+
+    beforeEach(function () {
+      doc = createDocFixture({code: '<p id="p"><span id="a">AAA</span><span id="b">BBB</span><span id="c">CCC</span></p>'});
+      p = doc.querySelector('#p');
+      a = doc.querySelector('#a');
+      b = doc.querySelector('#b');
+      c = doc.querySelector('#c');
+      range = doc.createRange();
+      range.setStart(p, 0);
+      range.setEnd(b.firstChild, 1);
+    });
+
+    it('should return fully contained element nodes by default', function () {
+      const nodes = utils.getSelectedNodes({query: [range], whatToShow: NodeFilter.SHOW_ELEMENT});
+      assert.deepEqual(nodes.map((node) => node.id), ['a']);
+    });
+
+    it('should include partially selected nodes and ancestors when `fuzzy` is truthy', function () {
+      const nodes = utils.getSelectedNodes({query: [range], whatToShow: NodeFilter.SHOW_ELEMENT, fuzzy: true});
+      assert.ok(nodes.includes(p));
+      assert.ok(nodes.includes(a));
+      assert.ok(nodes.includes(b));
+      assert.ok(!nodes.includes(c));
+    });
+
+    it('should apply `nodeFilter`', function () {
+      const nodes = utils.getSelectedNodes({query: [range], whatToShow: NodeFilter.SHOW_ELEMENT, nodeFilter: (node) => node.id !== 'a'});
+      assert.deepEqual(nodes.map((node) => node.id), []);
+    });
+
+    it('should return an empty array for a collapsed range', function () {
+      const collapsed = doc.createRange();
+      collapsed.setStart(a.firstChild, 0);
+      collapsed.setEnd(a.firstChild, 0);
+      assert.strictEqual(utils.getSelectedNodes({query: [collapsed]}).length, 0);
+    });
+  });
+
+  $describe.skipIf($.noBrowser)('getSelectionRanges()', function () {
+    it('should return the array as-is when an array is passed', function () {
+      const ranges = [];
+      assert.strictEqual(utils.getSelectionRanges(ranges), ranges);
+    });
+
+    it('should collect ranges from a selection', function () {
+      const doc = createDocFixture({code: '<p>foo</p>'});
+      const range = doc.createRange();
+      range.selectNodeContents(doc.querySelector('p'));
+      const sel = {rangeCount: 1, getRangeAt: () => range};
+      const ranges = utils.getSelectionRanges(sel);
+      assert.strictEqual(ranges.length, 1);
+      assert.strictEqual(ranges[0], range);
+    });
+
+    it('should return an empty array when the document has no selection', function () {
+      const doc = createDocFixture({code: '<p>foo</p>'});
+      assert.deepEqual(utils.getSelectionRanges(doc), []);
+    });
+  });
+
+  $describe.skipIf($.noBrowser)('getSafeRanges()', function () {
+    it('should return a single range for a selection within one text node', function () {
+      const doc = createDocFixture({code: '<p id="p">foobar</p>'});
+      const text = doc.querySelector('#p').firstChild;
+      const range = doc.createRange();
+      range.setStart(text, 1);
+      range.setEnd(text, 4);
+      const parts = utils.getSafeRanges(range);
+      assert.strictEqual(parts.length, 1);
+      assert.strictEqual(parts[0].toString(), 'oob');
+    });
+
+    it('should split a cross-element selection into element-bounded parts', function () {
+      const doc = createDocFixture({code: '<div id="o"><span id="m1">1</span>mid<span id="m2">2</span></div>'});
+      const range = doc.createRange();
+      range.setStart(doc.querySelector('#m1').firstChild, 0);
+      range.setEnd(doc.querySelector('#m2').firstChild, 1);
+      const texts = utils.getSafeRanges(range).filter((r) => r.toString() !== '').map((r) => r.toString());
+      assert.deepEqual(texts, ['1', 'mid', '2']);
+    });
+
+    it('should cover the same content as the original range', function () {
+      const doc = createDocFixture({code: '<div id="o">a<span id="m">bcd</span>e</div>'});
+      const o = doc.querySelector('#o');
+      const range = doc.createRange();
+      range.setStart(o.firstChild, 0);
+      range.setEnd(doc.querySelector('#m').firstChild, 2);
+      const parts = utils.getSafeRanges(range);
+      assert.strictEqual(parts.map((r) => r.toString()).join(''), range.toString());
+    });
+  });
+
+  $describe.skipIf($.noBrowser)('getSafeSelectionRanges()', function () {
+    it('should return an empty array when there is no range', function () {
+      assert.deepEqual(utils.getSafeSelectionRanges([]), []);
+    });
+
+    it('should split and flatten the parts of each range', function () {
+      const doc = createDocFixture({code: '<div id="o"><span id="m1">1</span>mid<span id="m2">2</span></div>'});
+      const range = doc.createRange();
+      range.setStart(doc.querySelector('#m1').firstChild, 0);
+      range.setEnd(doc.querySelector('#m2').firstChild, 1);
+      const texts = utils.getSafeSelectionRanges([range]).filter((r) => r.toString() !== '').map((r) => r.toString());
+      assert.deepEqual(texts, ['1', 'mid', '2']);
+    });
+  });
 });
