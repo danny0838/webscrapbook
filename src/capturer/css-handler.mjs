@@ -1,6 +1,12 @@
 import * as utils from "../utils/common.mjs";
 import {MapWithDefault} from "../lib/map-with-default.mjs";
 
+// Scratch document for parsing a CSS text without a live document.
+// Reused across calls to avoid creating a document for every parse.
+// A new <style> element is appended per call so that previously returned
+// rule lists stay valid.
+let cssScratchDoc;
+
 /**
  * A class that tokenizes a CSS selector.
  *
@@ -544,10 +550,10 @@ class DocumentCssHandler {
       cssText = cssText.slice(1);
     }
 
-    const d = document.implementation.createHTMLDocument('');
-    const styleElem = d.createElement('style');
+    cssScratchDoc ??= document.implementation.createHTMLDocument('');
+    const styleElem = cssScratchDoc.createElement('style');
     styleElem.textContent = cssText;
-    d.head.appendChild(styleElem);
+    cssScratchDoc.head.appendChild(styleElem);
     return styleElem.sheet.cssRules;
   }
 
