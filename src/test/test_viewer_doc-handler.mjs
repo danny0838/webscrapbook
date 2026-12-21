@@ -485,6 +485,19 @@ describe('viewer/doc-handler.mjs', function () {
           const doc = await rewriteSvg({name: "image", ns: NS_SVG, id: "t", attrs: {href: "https://external.example/a.png"}});
           assert.strictEqual(doc.querySelector("#t").getAttribute("href"), "https://external.example/a.png");
         });
+
+        it('should rewrite the reference of a use-like element (textPath)', async function () {
+          const doc = await rewriteSvg(
+            {name: "textPath", ns: NS_SVG, id: "t", attrs: [["xlink:href", `${VIRTUAL_BASE}sub/page.html`, NS_XLINK]]},
+          );
+          assert.strictEqual(doc.querySelector("#t").getAttributeNS(NS_XLINK, "href"),
+            viewer.inZipFiles.get("sub/page.html").url);
+        });
+
+        it('should leave the href of a non-reference element (filter) untouched', async function () {
+          const doc = await rewriteSvg({name: "filter", ns: NS_SVG, id: "t", attrs: [["xlink:href", `${VIRTUAL_BASE}img/a.png`, NS_XLINK]]});
+          assert.strictEqual(doc.querySelector("#t").getAttributeNS(NS_XLINK, "href"), `${VIRTUAL_BASE}img/a.png`);
+        });
       });
 
       context('for <math:*>', function () {
