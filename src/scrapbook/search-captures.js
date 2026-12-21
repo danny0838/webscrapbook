@@ -34,10 +34,10 @@ class SearchTree extends CustomTree {
     const elem = super.addItem(item);
     const div = elem.controller;
 
-    var a = div.appendChild(document.createElement('a'));
+    const a = div.appendChild(document.createElement('a'));
     a.href = "#";
     a.addEventListener('click', search.onClickLocate);
-    var img = a.appendChild(document.createElement('img'));
+    const img = a.appendChild(document.createElement('img'));
     img.src = browser.runtime.getURL("resources/edit-locate.svg");
     img.title = utils.lang('SearchLocateTitle');
     img.alt = "";
