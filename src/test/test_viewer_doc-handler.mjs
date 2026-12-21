@@ -44,7 +44,6 @@ describe('viewer/doc-handler.mjs', function () {
         const visited = [];
         rewriter.rewriteRecursively(doc.documentElement, function (elem) {
           visited.push(`${elem.id || elem.nodeName}:${elem.namespaceURI === NS_SVG ? "svg" : "html"}`);
-          return elem;
         });
         assert.ok(visited.includes("a:html"));
         assert.ok(visited.includes("b:html"));
@@ -52,7 +51,7 @@ describe('viewer/doc-handler.mjs', function () {
         assert.ok(visited.includes("i:svg"));
       });
 
-      it('should skip children when the callback returns a falsy value', function () {
+      it('should visit children regardless of the callback return value', function () {
         const rewriter = new ViewerDocumentRewriter();
         const doc = createDocFixture({
           name: "body",
@@ -61,10 +60,9 @@ describe('viewer/doc-handler.mjs', function () {
         const visited = [];
         rewriter.rewriteRecursively(doc.documentElement, function (elem) {
           visited.push(elem.id || elem.nodeName);
-          return elem.id === "a" ? null : elem;
         });
         assert.ok(visited.includes("a"));
-        assert.ok(!visited.includes("b"));
+        assert.ok(visited.includes("b"));
       });
     });
 

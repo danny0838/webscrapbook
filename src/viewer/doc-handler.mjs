@@ -85,29 +85,22 @@ class ViewerDocumentRewriter extends BaseDocumentRewriter {
   /**
    * Call the callback on the element and all its descendants.
    *
-   * The callback should return a falsy value if the elem is removed from DOM.
-   *
    * @param {Element} elem
    * @param {Function} callback
-   * @return {*} The result of the callback for the element.
    */
   rewriteRecursively(elem, callback) {
-    const result = callback.call(this, elem);
+    callback.call(this, elem);
 
-    // skip processing children if elem is removed from DOM
-    if (result) {
-      let child = elem.firstElementChild, next;
-      while (child) {
-        // record next child in prior so that we don't get a problem if child
-        // is removed in this run
-        next = child.nextElementSibling;
+    let child = elem.firstElementChild, next;
+    while (child) {
+      // record next child in prior so that we don't get a problem if child
+      // is removed in this run
+      next = child.nextElementSibling;
 
-        this.rewriteRecursively(child, callback);
+      this.rewriteRecursively(child, callback);
 
-        child = next;
-      }
+      child = next;
     }
-    return result;
   }
 
   /**
@@ -121,11 +114,9 @@ class ViewerDocumentRewriter extends BaseDocumentRewriter {
 
   /**
    * @param {Element} elem
-   * @return {Element}
    */
   rewriteNode(elem) {
     this[`_handle_{${elem.namespaceURI}}`]?.(elem);
-    return elem;
   }
 
   /**
