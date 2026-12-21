@@ -511,6 +511,107 @@ Redirecting to: <a href="${utils.escapeHtml(info.url)}">${utils.escapeHtml(info.
    * @param {Element} elem
    */
   [`_handle_{${NS_SVG}}`](elem) {
+    this[`_handle_{${NS_SVG}}${elem.localName}`]?.(elem);
+  }
+
+  /**
+   * @param {Element} elem
+   */
+  [`_handle_{${NS_SVG}}a`](elem) {
+    this.rewriteSvgHref(elem);
+  }
+
+  /**
+   * @param {Element} elem
+   */
+  [`_handle_{${NS_SVG}}use`](elem) {
+    this.rewriteSvgHref(elem);
+  }
+
+  /**
+   * @param {Element} elem
+   */
+  [`_handle_{${NS_SVG}}image`](elem) {
+    this.rewriteSvgHref(elem);
+  }
+
+  /**
+   * @param {Element} elem
+   */
+  [`_handle_{${NS_SVG}}feImage`](elem) {
+    this[`_handle_{${NS_SVG}}image`](elem);
+  }
+
+  /**
+   * @param {Element} elem
+   */
+  [`_handle_{${NS_SVG}}textPath`](elem) {
+    this[`_handle_{${NS_SVG}}use`](elem);
+  }
+
+  /**
+   * @param {Element} elem
+   */
+  [`_handle_{${NS_SVG}}linearGradient`](elem) {
+    this[`_handle_{${NS_SVG}}use`](elem);
+  }
+
+  /**
+   * @param {Element} elem
+   */
+  [`_handle_{${NS_SVG}}radialGradient`](elem) {
+    this[`_handle_{${NS_SVG}}use`](elem);
+  }
+
+  /**
+   * @param {Element} elem
+   */
+  [`_handle_{${NS_SVG}}mpath`](elem) {
+    this[`_handle_{${NS_SVG}}use`](elem);
+  }
+
+  /**
+   * @param {Element} elem
+   */
+  [`_handle_{${NS_SVG}}pattern`](elem) {
+    this[`_handle_{${NS_SVG}}use`](elem);
+  }
+
+  /**
+   * @param {Element} elem
+   */
+  [`_handle_{${NS_SVG}}animate`](elem) {
+    this[`_handle_{${NS_SVG}}use`](elem);
+  }
+
+  /**
+   * @param {Element} elem
+   */
+  [`_handle_{${NS_SVG}}animateMotion`](elem) {
+    this[`_handle_{${NS_SVG}}use`](elem);
+  }
+
+  /**
+   * @param {Element} elem
+   */
+  [`_handle_{${NS_SVG}}animateTransform`](elem) {
+    this[`_handle_{${NS_SVG}}use`](elem);
+  }
+
+  /**
+   * @param {Element} elem
+   */
+  [`_handle_{${NS_SVG}}set`](elem) {
+    this[`_handle_{${NS_SVG}}use`](elem);
+  }
+
+  /**
+   * Rewrite the "href" and "xlink:href" URL attributes of an SVG element,
+   * resolved against the reference URL.
+   *
+   * @param {Element} elem
+   */
+  rewriteSvgHref(elem) {
     const {viewer, inZipPath, refUrl} = this;
 
     // "href" (null namespace, SVG 2) and "xlink:href" (XLink namespace,
