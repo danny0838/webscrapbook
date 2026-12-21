@@ -4020,16 +4020,21 @@ Redirecting to <a href="${utils.escapeHtml(target)}">${utils.escapeHtml(target, 
     // https://bugs.chromium.org/p/chromium/issues/detail?id=1021638
     const fixedBlob = new Blob([blob], {type: "application/octet-stream"});
 
-    return await this.saveUrl({
-      timeId,
-      url: URL.createObjectURL(fixedBlob),
-      directory,
-      filename,
-      sourceUrl,
-      autoErase,
-      savePrompt,
-      conflictAction,
-    });
+    const url = URL.createObjectURL(fixedBlob);
+    try {
+      return await this.saveUrl({
+        timeId,
+        url,
+        directory,
+        filename,
+        sourceUrl,
+        autoErase,
+        savePrompt,
+        conflictAction,
+      });
+    } finally {
+      URL.revokeObjectURL(url);
+    }
   }
 
   /**
