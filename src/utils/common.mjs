@@ -1388,6 +1388,10 @@ function getScrapBookObjectElems(node) {
   return [node];
 }
 
+// Cache of the availability of the browser.dom API (Chromium >= 88).
+// Checked only once to avoid throwing and catching an error per node.
+let domApiSupported;
+
 function getShadowRoot(elem) {
   if (elem.openOrClosedShadowRoot) {
     // Firefox >= 63
@@ -1397,7 +1401,9 @@ function getShadowRoot(elem) {
     if (VALID_SHADOW_HOST_NAMES.has(localName) || localName.includes('-')) {
       return elem.openOrClosedShadowRoot;
     }
-  } else {
+  } else if (elem.nodeType === 1 &&
+    (domApiSupported ??= typeof browser !== 'undefined' &&
+      typeof browser.dom?.openOrClosedShadowRoot === 'function')) {
     try {
       // Chromium >= 88
       return browser.dom.openOrClosedShadowRoot(elem);
