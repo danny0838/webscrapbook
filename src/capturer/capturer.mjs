@@ -1204,7 +1204,7 @@ class Capturer extends BaseCapturer {
         browser.runtime.onMessage.removeListener(messageListener);
       }
       browser.downloads.onCreated.removeListener(downloadsCreatedListener);
-      browser.downloads.onCreated.removeListener(downloadsChangedListener);
+      browser.downloads.onChanged.removeListener(downloadsChangedListener);
     }
   }
 
