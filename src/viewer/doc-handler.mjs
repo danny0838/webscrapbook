@@ -133,81 +133,43 @@ class ViewerDocumentRewriter extends BaseDocumentRewriter {
    * @return {Element}
    */
   rewriteNode(elem, rootName) {
-    const {viewer, inZipPath, recurseChain, refUrl, tasks} = this;
+    this[`_handle_${rootName}`]?.(elem);
+    return elem;
+  }
 
-    if (rootName === "svg") {
-      // href and xlink:href in SVG elements
-      if (elem.hasAttribute("href")) {
-        const info = viewer.parseUrl(elem.getAttribute("href"), refUrl);
-        if (info.inZip) {
-          if (info.inZipPath !== inZipPath) {
-            elem.setAttribute("href", info.url);
-          } else {
-            // link to self
-            elem.setAttribute("href", info.hash || "#");
-          }
-        } else {
-          // link target is not in the zip
-          elem.setAttribute("href", info.url);
-        }
+  /**
+   * @param {Element} elem
+   */
+  _handle_html_meta(elem) {
+    const {viewer, refUrl, recurseChain, tasks} = this;
+
+    if (!elem.matches('meta[http-equiv="refresh"][content]')) { return; }
+
+    const metaRefresh = utils.parseMetaRefresh(elem.getAttribute("content"));
+    if (!metaRefresh.url) { return; }
+
+    const info = viewer.parseUrl(metaRefresh.url, refUrl);
+    const [sourcePage] = utils.splitUrlByAnchor(refUrl);
+    const [targetPage, targetPageHash] = utils.splitUrlByAnchor(info.virtualUrl || info.url);
+    if (targetPage !== sourcePage) {
+      if (recurseChain.includes(targetPage)) {
+        // console.warn("Resource '" + sourcePage + "' has a circular reference to '" + targetPage + "'.");
+        elem.setAttribute("content", metaRefresh.time + "; url=about:blank");
+        return;
       }
-      if (elem.hasAttribute("xlink:href")) {
-        const info = viewer.parseUrl(elem.getAttribute("xlink:href"), refUrl);
-        if (info.inZip) {
-          if (info.inZipPath !== inZipPath) {
-            elem.setAttribute("xlink:href", info.url);
-          } else {
-            // link to self
-            elem.setAttribute("xlink:href", info.hash || "#");
-          }
-        } else {
-          // link target is not in the zip
-          elem.setAttribute("xlink:href", info.url);
-        }
-      }
-    } else if (rootName === "math") {
-      if (elem.hasAttribute("href")) {
-        const info = viewer.parseUrl(elem.getAttribute("href"), refUrl);
-        if (info.inZip) {
-          if (info.inZipPath !== inZipPath) {
-            elem.setAttribute("href", info.url);
-          } else {
-            // link to self
-            elem.setAttribute("href", info.hash || "#");
-          }
-        } else {
-          // link target is not in the zip
-          elem.setAttribute("href", info.url);
-        }
-      }
-    } else {
-      switch (elem.nodeName.toLowerCase()) {
-        case "meta": {
-          if (elem.matches('meta[http-equiv="refresh"][content]')) {
-            const metaRefresh = utils.parseMetaRefresh(elem.getAttribute("content"));
-            if (metaRefresh.url) {
-              const info = viewer.parseUrl(metaRefresh.url, refUrl);
-              const [sourcePage] = utils.splitUrlByAnchor(refUrl);
-              const [targetPage, targetPageHash] = utils.splitUrlByAnchor(info.virtualUrl || info.url);
-              if (targetPage !== sourcePage) {
-                if (recurseChain.includes(targetPage)) {
-                  // console.warn("Resource '" + sourcePage + "' has a circular reference to '" + targetPage + "'.");
-                  elem.setAttribute("content", metaRefresh.time + "; url=about:blank");
-                  break;
-                }
-                if (info.inZip) {
-                  tasks[tasks.length] =
-                  viewer.fetchPage({
-                    inZipPath: info.inZipPath,
-                    url: info.url,
-                    recurseChain: [...recurseChain, refUrl],
-                  }).then((fetchedUrl) => {
-                    const url = fetchedUrl || info.url;
-                    elem.setAttribute("content", metaRefresh.time + ";url=" + url);
-                    return url;
-                  });
-                } else {
-                  const content = `<!DOCTYPE html>
+      if (info.inZip) {
+        tasks[tasks.length] =
+        viewer.fetchPage({
+          inZipPath: info.inZipPath,
+          url: info.url,
+          recurseChain: [...recurseChain, refUrl],
+        }).then((fetchedUrl) => {
+          const url = fetchedUrl || info.url;
+          elem.setAttribute("content", metaRefresh.time + ";url=" + url);
+          return url;
+        });
+      } else {
+        const content = `<!DOCTYPE html>
 <html ${viewer.metaRefreshIdentifier}="1">
 <head>
 <meta charset="UTF-8">
@@ -218,258 +180,399 @@ Redirecting to: <a href="${utils.escapeHtml(info.url)}">${utils.escapeHtml(info.
 </body>
 </html>
 `;
-                  const url = URL.createObjectURL(new Blob([content], {type: "text/html"})) + targetPageHash;
-                  elem.setAttribute("content", metaRefresh.time + "; url=" + url);
-                }
-              } else {
-                elem.setAttribute("content", metaRefresh.time + (targetPageHash ? "; url=" + targetPageHash : ""));
-              }
-            }
-          }
-          // An open graph URL does not acknowledge <base> and should always use an absolute URL,
-          // and thus we simply skip meta[property="og:*"].
-          break;
-        }
-
-        case "link": {
-          if (elem.hasAttribute("href")) {
-            if (elem.matches('[rel~="stylesheet"]')) {
-              const info = viewer.parseUrl(elem.getAttribute("href"), refUrl);
-              tasks[tasks.length] =
-              viewer.fetchFile({
-                inZipPath: info.inZipPath,
-                rewriteFunc: viewer.processCssFile,
-                recurseChain: [refUrl],
-              }).then((fetchedUrl) => {
-                const url = fetchedUrl || info.url;
-                elem.setAttribute("href", url);
-                return url;
-              });
-            } else {
-              elem.setAttribute("href", this.rewriteUrl(elem.getAttribute("href")));
-            }
-          }
-          break;
-        }
-
-        case "style": {
-          tasks[tasks.length] =
-          viewer.processCssText(elem.textContent, refUrl, recurseChain).then((response) => {
-            elem.textContent = response;
-            return response;
-          });
-          break;
-        }
-
-        case "script": {
-          if (elem.hasAttribute("src")) {
-            elem.setAttribute("src", this.rewriteUrl(elem.getAttribute("src"), refUrl));
-
-            // In Chromium, "blob:" is still allowed even if it's not set in the
-            // content_security_policy, and thus offensive scripts could run.
-            // Replace the src with a dummy URL so that scripts are never loaded.
-            if (elem.src.startsWith('blob:')) {
-              elem.setAttribute("src", "blob:");
-            }
-          }
-          break;
-        }
-
-        case "body":
-        case "table":
-        case "tr":
-        case "th":
-        case "td": {
-          // deprecated: background attribute (deprecated since HTML5)
-          if (elem.hasAttribute("background")) {
-            elem.setAttribute("background", this.rewriteUrl(elem.getAttribute("background"), refUrl));
-          }
-          break;
-        }
-
-        case "frame":
-        case "iframe": {
-          if (elem.hasAttribute("src")) {
-            const frameRecurseChain = [...recurseChain, refUrl];
-            const info = viewer.parseUrl(elem.getAttribute("src"), refUrl);
-            if (info.inZip) {
-              const targetUrl = viewer.inZipPathToUrl(info.inZipPath);
-              if (frameRecurseChain.includes(targetUrl)) {
-                // console.warn("Resource '" + refUrl + "' has a circular reference to '" + targetUrl + "'.");
-                elem.setAttribute("src", "about:blank");
-                break;
-              }
-            }
-
-            tasks[tasks.length] =
-            viewer.fetchPage({
-              inZipPath: info.inZipPath,
-              url: info.url,
-              recurseChain: frameRecurseChain,
-            }).then((fetchedUrl) => {
-              const url = fetchedUrl || info.url;
-              elem.setAttribute("src", url);
-              return url;
-            });
-          }
-          break;
-        }
-
-        case "a":
-        case "area": {
-          if (elem.hasAttribute("href")) {
-            const info = viewer.parseUrl(elem.getAttribute("href"), refUrl);
-            if (info.inZip) {
-              if (info.inZipPath !== inZipPath) {
-                elem.setAttribute("href", info.url);
-              } else {
-                // link to self
-                elem.setAttribute("href", info.hash || "#");
-              }
-            } else {
-              // link target is not in the zip
-              elem.setAttribute("href", info.url);
-            }
-          }
-          break;
-        }
-
-        case "img": {
-          if (elem.hasAttribute("src")) {
-            elem.setAttribute("src", this.rewriteUrl(elem.getAttribute("src"), refUrl));
-          }
-          if (elem.hasAttribute("srcset")) {
-            elem.setAttribute("srcset",
-              utils.rewriteSrcset(elem.getAttribute("srcset"), (url) => {
-                return this.rewriteUrl(url, refUrl);
-              }),
-            );
-          }
-          break;
-        }
-
-        case "audio": {
-          if (elem.hasAttribute("src")) {
-            elem.setAttribute("src", this.rewriteUrl(elem.getAttribute("src"), refUrl));
-          }
-          break;
-        }
-
-        case "video": {
-          if (elem.hasAttribute("src")) {
-            elem.setAttribute("src", this.rewriteUrl(elem.getAttribute("src"), refUrl));
-          }
-          if (elem.hasAttribute("poster")) {
-            elem.setAttribute("poster", this.rewriteUrl(elem.getAttribute("poster"), refUrl));
-          }
-          break;
-        }
-
-        case "source": {
-          if (elem.hasAttribute("src")) {
-            elem.setAttribute("src", this.rewriteUrl(elem.getAttribute("src"), refUrl));
-          }
-          if (elem.hasAttribute("srcset")) {
-            elem.setAttribute("srcset",
-              utils.rewriteSrcset(elem.getAttribute("srcset"), (url) => {
-                return this.rewriteUrl(url, refUrl);
-              }),
-            );
-          }
-          break;
-        }
-
-        case "track": {
-          if (elem.hasAttribute("src")) {
-            elem.setAttribute("src", this.rewriteUrl(elem.getAttribute("src"), refUrl));
-          }
-          break;
-        }
-
-        case "embed": {
-          if (elem.hasAttribute("src")) {
-            elem.setAttribute("src", this.rewriteUrl(elem.getAttribute("src"), refUrl));
-
-            // In Chromium, "blob:" is still allowed even if it's not set in the
-            // content_security_policy, and thus offensive scripts could run.
-            // Replace the src with a dummy URL so that scripts are never loaded.
-            if (elem.src.startsWith('blob:')) {
-              elem.setAttribute("src", "blob:");
-            }
-          }
-          break;
-        }
-
-        case "object": {
-          if (elem.hasAttribute("data")) {
-            elem.setAttribute("data", this.rewriteUrl(elem.getAttribute("data"), refUrl));
-
-            // In Chromium, "blob:" is still allowed even if it's not set in the
-            // content_security_policy, and thus offensive scripts could run.
-            // Replace the src with a dummy URL so that scripts are never loaded.
-            if (elem.data.startsWith('blob:')) {
-              elem.setAttribute("data", "blob:");
-            }
-          }
-          break;
-        }
-
-        case "applet": {
-          if (elem.hasAttribute("code")) {
-            elem.setAttribute("code", this.rewriteUrl(elem.getAttribute("code"), refUrl));
-
-            // In Chromium, "blob:" is still allowed even if it's not set in the
-            // content_security_policy, and thus offensive scripts could run.
-            // Replace the src with a dummy URL so that scripts are never loaded.
-            if (elem.getAttribute("code").startsWith('blob:')) {
-              elem.setAttribute("code", "blob:");
-            }
-          }
-
-          if (elem.hasAttribute("archive")) {
-            elem.setAttribute("archive", this.rewriteUrl(elem.getAttribute("archive"), refUrl));
-
-            // In Chromium, "blob:" is still allowed even if it's not set in the
-            // content_security_policy, and thus offensive scripts could run.
-            // Replace the src with a dummy URL so that scripts are never loaded.
-            if (elem.getAttribute("archive").startsWith('blob:')) {
-              elem.setAttribute("archive", "blob:");
-            }
-          }
-          break;
-        }
-
-        case "form": {
-          if (elem.hasAttribute("action")) {
-            elem.setAttribute("action", this.rewriteUrl(elem.getAttribute("action"), refUrl));
-          }
-          break;
-        }
-
-        case "input": {
-          switch (elem.type.toLowerCase()) {
-            // images: input
-            case "image":
-              if (elem.hasAttribute("src")) {
-                elem.setAttribute("src", this.rewriteUrl(elem.getAttribute("src"), refUrl));
-              }
-              break;
-          }
-          break;
-        }
+        const url = URL.createObjectURL(new Blob([content], {type: "text/html"})) + targetPageHash;
+        elem.setAttribute("content", metaRefresh.time + "; url=" + url);
       }
+    } else {
+      elem.setAttribute("content", metaRefresh.time + (targetPageHash ? "; url=" + targetPageHash : ""));
+    }
 
-      // styles: style attribute
-      if (elem.hasAttribute("style")) {
-        tasks[tasks.length] =
-        viewer.processCssText(elem.getAttribute("style"), refUrl, recurseChain).then((response) => {
-          elem.setAttribute("style", response);
-          return response;
-        });
+    // An open graph URL does not acknowledge <base> and should always use an absolute URL,
+    // and thus we simply skip meta[property="og:*"].
+  }
+
+  /**
+   * @param {Element} elem
+   */
+  _handle_html_link(elem) {
+    const {viewer, refUrl, tasks} = this;
+
+    if (!elem.hasAttribute("href")) { return; }
+
+    if (elem.matches('[rel~="stylesheet"]')) {
+      const info = viewer.parseUrl(elem.getAttribute("href"), refUrl);
+      tasks[tasks.length] =
+      viewer.fetchFile({
+        inZipPath: info.inZipPath,
+        rewriteFunc: viewer.processCssFile,
+        recurseChain: [refUrl],
+      }).then((fetchedUrl) => {
+        const url = fetchedUrl || info.url;
+        elem.setAttribute("href", url);
+        return url;
+      });
+    } else {
+      elem.setAttribute("href", this.rewriteUrl(elem.getAttribute("href")));
+    }
+  }
+
+  /**
+   * @param {Element} elem
+   */
+  _handle_html_style(elem) {
+    const {viewer, refUrl, recurseChain, tasks} = this;
+
+    tasks[tasks.length] =
+    viewer.processCssText(elem.textContent, refUrl, recurseChain).then((response) => {
+      elem.textContent = response;
+      return response;
+    });
+  }
+
+  /**
+   * @param {Element} elem
+   */
+  _handle_html_script(elem) {
+    if (!elem.hasAttribute("src")) { return; }
+
+    elem.setAttribute("src", this.rewriteUrl(elem.getAttribute("src"), this.refUrl));
+
+    // In Chromium, "blob:" is still allowed even if it's not set in the
+    // content_security_policy, and thus offensive scripts could run.
+    // Replace the src with a dummy URL so that scripts are never loaded.
+    if (elem.src.startsWith('blob:')) {
+      elem.setAttribute("src", "blob:");
+    }
+  }
+
+  /**
+   * @param {Element} elem
+   */
+  _handle_html_body(elem) {
+    return this._handle_html_td(elem);
+  }
+
+  /**
+   * @param {Element} elem
+   */
+  _handle_html_table(elem) {
+    return this._handle_html_td(elem);
+  }
+
+  /**
+   * @param {Element} elem
+   */
+  _handle_html_tr(elem) {
+    return this._handle_html_td(elem);
+  }
+
+  /**
+   * @param {Element} elem
+   */
+  _handle_html_th(elem) {
+    return this._handle_html_td(elem);
+  }
+
+  /**
+   * @param {Element} elem
+   */
+  _handle_html_td(elem) {
+    // deprecated: background attribute (deprecated since HTML5)
+    if (elem.hasAttribute("background")) {
+      elem.setAttribute("background", this.rewriteUrl(elem.getAttribute("background"), this.refUrl));
+    }
+  }
+
+  /**
+   * @param {Element} elem
+   */
+  _handle_html_frame(elem) {
+    return this._handle_html_iframe(elem);
+  }
+
+  /**
+   * @param {Element} elem
+   */
+  _handle_html_iframe(elem) {
+    const {viewer, refUrl, recurseChain, tasks} = this;
+
+    if (!elem.hasAttribute("src")) { return; }
+
+    const frameRecurseChain = [...recurseChain, refUrl];
+    const info = viewer.parseUrl(elem.getAttribute("src"), refUrl);
+    if (info.inZip) {
+      const targetUrl = viewer.inZipPathToUrl(info.inZipPath);
+      if (frameRecurseChain.includes(targetUrl)) {
+        // console.warn("Resource '" + refUrl + "' has a circular reference to '" + targetUrl + "'.");
+        elem.setAttribute("src", "about:blank");
+        return;
       }
     }
 
-    return elem;
+    tasks[tasks.length] =
+    viewer.fetchPage({
+      inZipPath: info.inZipPath,
+      url: info.url,
+      recurseChain: frameRecurseChain,
+    }).then((fetchedUrl) => {
+      const url = fetchedUrl || info.url;
+      elem.setAttribute("src", url);
+      return url;
+    });
+  }
+
+  /**
+   * @param {Element} elem
+   */
+  _handle_html_a(elem) {
+    const {viewer, refUrl, inZipPath} = this;
+
+    if (!elem.hasAttribute("href")) { return; }
+
+    const info = viewer.parseUrl(elem.getAttribute("href"), refUrl);
+    if (info.inZip) {
+      if (info.inZipPath !== inZipPath) {
+        elem.setAttribute("href", info.url);
+      } else {
+        // link to self
+        elem.setAttribute("href", info.hash || "#");
+      }
+    } else {
+      // link target is not in the zip
+      elem.setAttribute("href", info.url);
+    }
+  }
+
+  /**
+   * @param {Element} elem
+   */
+  _handle_html_area(elem) {
+    return this._handle_html_a(elem);
+  }
+
+  /**
+   * @param {Element} elem
+   */
+  _handle_html_img(elem) {
+    const {refUrl} = this;
+
+    if (elem.hasAttribute("src")) {
+      elem.setAttribute("src", this.rewriteUrl(elem.getAttribute("src"), refUrl));
+    }
+    if (elem.hasAttribute("srcset")) {
+      elem.setAttribute("srcset",
+        utils.rewriteSrcset(elem.getAttribute("srcset"), (url) => {
+          return this.rewriteUrl(url, refUrl);
+        }),
+      );
+    }
+  }
+
+  /**
+   * @param {Element} elem
+   */
+  _handle_html_audio(elem) {
+    if (elem.hasAttribute("src")) {
+      elem.setAttribute("src", this.rewriteUrl(elem.getAttribute("src"), this.refUrl));
+    }
+  }
+
+  /**
+   * @param {Element} elem
+   */
+  _handle_html_video(elem) {
+    const {refUrl} = this;
+
+    if (elem.hasAttribute("src")) {
+      elem.setAttribute("src", this.rewriteUrl(elem.getAttribute("src"), refUrl));
+    }
+    if (elem.hasAttribute("poster")) {
+      elem.setAttribute("poster", this.rewriteUrl(elem.getAttribute("poster"), refUrl));
+    }
+  }
+
+  /**
+   * @param {Element} elem
+   */
+  _handle_html_source(elem) {
+    const {refUrl} = this;
+
+    if (elem.hasAttribute("src")) {
+      elem.setAttribute("src", this.rewriteUrl(elem.getAttribute("src"), refUrl));
+    }
+    if (elem.hasAttribute("srcset")) {
+      elem.setAttribute("srcset",
+        utils.rewriteSrcset(elem.getAttribute("srcset"), (url) => {
+          return this.rewriteUrl(url, refUrl);
+        }),
+      );
+    }
+  }
+
+  /**
+   * @param {Element} elem
+   */
+  _handle_html_track(elem) {
+    if (elem.hasAttribute("src")) {
+      elem.setAttribute("src", this.rewriteUrl(elem.getAttribute("src"), this.refUrl));
+    }
+  }
+
+  /**
+   * @param {Element} elem
+   */
+  _handle_html_embed(elem) {
+    if (!elem.hasAttribute("src")) { return; }
+
+    elem.setAttribute("src", this.rewriteUrl(elem.getAttribute("src"), this.refUrl));
+
+    // In Chromium, "blob:" is still allowed even if it's not set in the
+    // content_security_policy, and thus offensive scripts could run.
+    // Replace the src with a dummy URL so that scripts are never loaded.
+    if (elem.src.startsWith('blob:')) {
+      elem.setAttribute("src", "blob:");
+    }
+  }
+
+  /**
+   * @param {Element} elem
+   */
+  _handle_html_object(elem) {
+    if (!elem.hasAttribute("data")) { return; }
+
+    elem.setAttribute("data", this.rewriteUrl(elem.getAttribute("data"), this.refUrl));
+
+    // In Chromium, "blob:" is still allowed even if it's not set in the
+    // content_security_policy, and thus offensive scripts could run.
+    // Replace the src with a dummy URL so that scripts are never loaded.
+    if (elem.data.startsWith('blob:')) {
+      elem.setAttribute("data", "blob:");
+    }
+  }
+
+  /**
+   * @param {Element} elem
+   */
+  _handle_html_applet(elem) {
+    if (elem.hasAttribute("code")) {
+      elem.setAttribute("code", this.rewriteUrl(elem.getAttribute("code"), this.refUrl));
+
+      // In Chromium, "blob:" is still allowed even if it's not set in the
+      // content_security_policy, and thus offensive scripts could run.
+      // Replace the src with a dummy URL so that scripts are never loaded.
+      if (elem.getAttribute("code").startsWith('blob:')) {
+        elem.setAttribute("code", "blob:");
+      }
+    }
+
+    if (elem.hasAttribute("archive")) {
+      elem.setAttribute("archive", this.rewriteUrl(elem.getAttribute("archive"), this.refUrl));
+
+      // In Chromium, "blob:" is still allowed even if it's not set in the
+      // content_security_policy, and thus offensive scripts could run.
+      // Replace the src with a dummy URL so that scripts are never loaded.
+      if (elem.getAttribute("archive").startsWith('blob:')) {
+        elem.setAttribute("archive", "blob:");
+      }
+    }
+  }
+
+  /**
+   * @param {Element} elem
+   */
+  _handle_html_form(elem) {
+    if (elem.hasAttribute("action")) {
+      elem.setAttribute("action", this.rewriteUrl(elem.getAttribute("action"), this.refUrl));
+    }
+  }
+
+  /**
+   * @param {Element} elem
+   */
+  _handle_html_input(elem) {
+    switch (elem.type.toLowerCase()) {
+      // images: input
+      case "image":
+        if (elem.hasAttribute("src")) {
+          elem.setAttribute("src", this.rewriteUrl(elem.getAttribute("src"), this.refUrl));
+        }
+        break;
+    }
+  }
+
+  /**
+   * @param {Element} elem
+   */
+  _handle_html(elem) {
+    const localName = elem.nodeName.toLowerCase();
+    this[`_handle_html_${localName}`]?.(elem);
+
+    if (elem.hasAttribute("style")) {
+      const {viewer, refUrl, recurseChain, tasks} = this;
+      tasks[tasks.length] =
+      viewer.processCssText(elem.getAttribute("style"), refUrl, recurseChain).then((response) => {
+        elem.setAttribute("style", response);
+        return response;
+      });
+    }
+  }
+
+  /**
+   * @param {Element} elem
+   */
+  _handle_svg(elem) {
+    const {viewer, inZipPath, refUrl} = this;
+
+    if (elem.hasAttribute("href")) {
+      const info = viewer.parseUrl(elem.getAttribute("href"), refUrl);
+      if (info.inZip) {
+        if (info.inZipPath !== inZipPath) {
+          elem.setAttribute("href", info.url);
+        } else {
+          // link to self
+          elem.setAttribute("href", info.hash || "#");
+        }
+      } else {
+        // link target is not in the zip
+        elem.setAttribute("href", info.url);
+      }
+    }
+    if (elem.hasAttribute("xlink:href")) {
+      const info = viewer.parseUrl(elem.getAttribute("xlink:href"), refUrl);
+      if (info.inZip) {
+        if (info.inZipPath !== inZipPath) {
+          elem.setAttribute("xlink:href", info.url);
+        } else {
+          // link to self
+          elem.setAttribute("xlink:href", info.hash || "#");
+        }
+      } else {
+        // link target is not in the zip
+        elem.setAttribute("xlink:href", info.url);
+      }
+    }
+  }
+
+  /**
+   * @param {Element} elem
+   */
+  _handle_math(elem) {
+    const {viewer, inZipPath, refUrl} = this;
+
+    if (elem.hasAttribute("href")) {
+      const info = viewer.parseUrl(elem.getAttribute("href"), refUrl);
+      if (info.inZip) {
+        if (info.inZipPath !== inZipPath) {
+          elem.setAttribute("href", info.url);
+        } else {
+          // link to self
+          elem.setAttribute("href", info.hash || "#");
+        }
+      } else {
+        // link target is not in the zip
+        elem.setAttribute("href", info.url);
+      }
+    }
   }
 }
 
