@@ -59,6 +59,7 @@ import {escapeRegExp} from "../utils/common.mjs";
   await import('./test_capturer_css-handler.mjs');
   await import('./test_capturer_helper-handler.mjs');
   await import('./test_capturer_capturer.mjs');
+  await import('./test_viewer_doc-handler.mjs');
   await import('./test_viewer_viewer.mjs');
   await import('./test_scrapbook_sitemap.mjs');
   await import('./test_capture.mjs');
