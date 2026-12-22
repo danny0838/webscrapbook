@@ -3647,5 +3647,19 @@ div { image-background: var(${/(--sb(\d+)-2)/}); }`;
       const texts = utils.getSafeSelectionRanges([range]).filter((r) => r.toString() !== '').map((r) => r.toString());
       assert.deepEqual(texts, ['1', 'mid', '2']);
     });
+
+    it('should get the ranges of a root node via getSelection and split them in order', function () {
+      const {doc, range} = createSelectionDoc('<div id="o"><span id="m1">{1</span>mid<span id="m2">2}</span></div>', {mimeType: 'text/html'});
+      const range2 = doc.createRange();
+      range2.selectNodeContents(doc.querySelector('#m1'));
+      const ranges = [range, range2];
+      const sel = {rangeCount: ranges.length, getRangeAt: (i) => ranges[i]};
+      const stub = sinon.stub(doc, 'getSelection').returns(sel);
+      const texts = utils.getSafeSelectionRanges(doc)
+        .filter((r) => r.toString() !== '').map((r) => r.toString());
+      assert.strictEqual(stub.callCount, 1);
+      assert.strictEqual(stub.firstCall.thisValue, doc);
+      assert.deepEqual(texts, ['1', 'mid', '2', '1']);
+    });
   });
 });
