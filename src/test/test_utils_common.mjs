@@ -3605,7 +3605,7 @@ div { image-background: var(${/(--sb(\d+)-2)/}); }`;
       }
     });
 
-    $it.xfail()('should merge starting or ending text-like node with the middle part', function () {
+    it('should merge starting or ending text-like node with the middle part', function () {
       const CASES = [
         {
           input: 't{s<nm>tm</nm><ne>t}e</ne>',

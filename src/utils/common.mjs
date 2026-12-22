@@ -3106,9 +3106,20 @@ function getSafeRanges(dangerous) {
   } else {
     xm.setEnd(dangerous.endContainer, dangerous.endOffset);
   }
-  rs.push(xm);
 
-  return rs.concat(re);
+  const rv = rs.concat([xm], re);
+
+  // Merge starting or ending text-like node into the same range
+  if (s.length === 1 && [3, 4, 8].includes(s[0].nodeType)) {
+    rv[1].setStart(rv[0].startContainer, rv[0].startOffset);
+    rv.shift();
+  }
+  if (e.length === 1 && [3, 4, 8].includes(e[0].nodeType)) {
+    rv[rv.length - 2].setEnd(rv[rv.length - 1].endContainer, rv[rv.length - 1].endOffset);
+    rv.pop();
+  }
+
+  return rv;
 }
 
 /**
