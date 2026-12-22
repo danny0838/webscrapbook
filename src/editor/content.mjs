@@ -3619,19 +3619,6 @@ const mutationHandler = editor.mutationHandler = (function () {
         MUTATION_OBSERVER.observe(document.body, MUTATION_OBSERVER_OPTIONS);
       }
     },
-
-    addSavePoint() {
-      if (!this.active) { return; }
-      if (!this.history.length) { return; }
-
-      this.flushPendingMutations();
-
-      this.history.push({
-        type: MUTATION_COMMAND_NAME,
-        name: 'save',
-        timestamp: Date.now(),
-      });
-    },
   };
 
   return mutationHandler;
