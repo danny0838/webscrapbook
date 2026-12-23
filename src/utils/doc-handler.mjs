@@ -819,7 +819,7 @@ class DocumentRewriter extends BaseDocumentRewriter {
         try {
           let m;
           shadowRoot = elem.attachShadow({
-            mode: (m = elem.getAttribute('data-scrapbook-shadowdom-mode')) !== null ? m : 'open',
+            mode: elem.getAttribute('data-scrapbook-shadowdom-mode') ?? 'open',
             clonable: elem.hasAttribute('data-scrapbook-shadowdom-clonable'),
             delegatesFocus: elem.hasAttribute('data-scrapbook-shadowdom-delegates-focus'),
             serializable: elem.hasAttribute('data-scrapbook-shadowdom-serializable'),

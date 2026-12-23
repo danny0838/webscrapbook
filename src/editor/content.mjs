@@ -3659,7 +3659,7 @@ window.addEventListener("focus", (event) => {
   // so use document.defaultView instead.
   if (event.target === document.defaultView) {
     editor.lastWindowFocusTime = Date.now();
-  } else if (event.target.closest && event.target.closest('scrapbook-toolbar')) {
+  } else if (event.target.closest?.('scrapbook-toolbar')) {
     editor.directToolbarClick = Date.now() - editor.lastWindowFocusTime < 50;
   }
 }, {capture: true, passive: true});

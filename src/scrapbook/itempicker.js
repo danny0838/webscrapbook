@@ -223,7 +223,7 @@ const itempicker = {
           }
         }
 
-        title = book.meta[id] && book.meta[id].title;
+        title = book.meta[id]?.title;
 
         await this.saveRecentItems(pickedId);
       }

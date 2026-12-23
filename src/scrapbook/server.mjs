@@ -551,7 +551,7 @@ class Book {
     for (let i = 0; ; i++) {
       const file = `${name}${i || ""}.js`;
       const fileObj = treeFiles.get(file);
-      if (!(fileObj && fileObj.type === 'file' && fileObj.size > 0)) {
+      if (!(fileObj?.type === 'file' && fileObj?.size > 0)) {
         break;
       }
 

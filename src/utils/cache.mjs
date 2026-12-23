@@ -240,7 +240,7 @@ class BaseCache {
       return false;
     }
 
-    filter = filter || {};
+    filter ??= {};
 
     if (filter.includes) {
       for (const key in filter.includes) {

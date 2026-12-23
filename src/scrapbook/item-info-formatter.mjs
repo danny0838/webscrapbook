@@ -92,7 +92,7 @@ class ItemInfoFormatter {
 
     const isUtc = mode?.toLowerCase() === 'utc';
     const k = id + (isUtc ? '-utc' : '');
-    const formatter = this._formatters[k] = this._formatters[k] || new Strftime({date, isUtc});
+    const formatter = this._formatters[k] ??= new Strftime({date, isUtc});
     return formatter.formatKey(key);
   }
 
