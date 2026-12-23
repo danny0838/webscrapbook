@@ -536,7 +536,7 @@ function purgeInfoAll() {
 }
 
 function purgeInfo(tabId, info) {
-  info = info || autoCaptureInfos.get(tabId);
+  info ??= autoCaptureInfos.get(tabId);
   if (!info) { return; }
 
   let t;

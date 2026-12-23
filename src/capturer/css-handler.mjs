@@ -1043,7 +1043,7 @@ class DocumentCssHandler {
     init: {
       if (cssType === 'internal') {
         // prevent missing rootNode
-        rootNode = rootNode || elem.getRootNode();
+        rootNode ??= elem.getRootNode();
 
         refCss = this.getElemCss(elem);
         cssText = elem.textContent;
@@ -1053,7 +1053,7 @@ class DocumentCssHandler {
 
       if (cssType === 'external') {
         // prevent missing rootNode
-        rootNode = rootNode || elem.getRootNode();
+        rootNode ??= elem.getRootNode();
 
         refCss = this.getElemCss(elem);
         sourceUrl = elem.getAttribute("href");
@@ -1213,7 +1213,7 @@ class DocumentCssHandler {
         if (!isDynamic) {
           charset = "UTF-8";
           if (!isCircular) {
-            cssRules = cssRules || this.getRulesFromCssText(cssText);
+            cssRules ??= this.getRulesFromCssText(cssText);
             cssText = Array.prototype.map.call(
               cssRules,
               cssRule => cssRule.cssText,

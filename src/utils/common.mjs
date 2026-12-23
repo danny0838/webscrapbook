@@ -2556,7 +2556,7 @@ const rewriteCssText = (() => {
 
     const handleRewritten = function (data, prefix, postfix, noResMap) {
       if (isPromise(data)) {
-        if (!mapUrlPromise) { mapUrlPromise = new Map(); }
+        mapUrlPromise ??= new Map();
         const key = getUuid();
         mapUrlPromise.set(key, data.then(r => {
           mapUrlPromise.set(key, handleRewrittenData(r, prefix, postfix, noResMap));
@@ -2657,7 +2657,7 @@ const rewriteSrcset = (() => {
     const response = srcset.replace(REGEX_SRCSET, (m, m1, m2, m3) => {
       let replacement = rewriter(m2);
       if (isPromise(replacement)) {
-        if (!mapUrlPromise) { mapUrlPromise = new Map(); }
+        mapUrlPromise ??= new Map();
         const key = getUuid();
         mapUrlPromise.set(key, replacement.then(r => {
           mapUrlPromise.set(key, r);
@@ -2706,7 +2706,7 @@ const rewriteUrls = (() => {
     const response = split(urls).map(url => {
       let replacement = rewriter(url);
       if (isPromise(replacement)) {
-        if (!mapUrlPromise) { mapUrlPromise = new Map(); }
+        mapUrlPromise ??= new Map();
         const key = getUuid();
         mapUrlPromise.set(key, replacement.then(r => {
           mapUrlPromise.set(key, r);
@@ -2740,7 +2740,7 @@ const rewriteCommaSeparatedUrls = (() => {
     const response = urls.split(',').map(x => trim(x)).filter(x => !!x).map(url => {
       let replacement = rewriter(url);
       if (isPromise(replacement)) {
-        if (!mapUrlPromise) { mapUrlPromise = new Map(); }
+        mapUrlPromise ??= new Map();
         const key = getUuid();
         mapUrlPromise.set(key, replacement.then(r => {
           mapUrlPromise.set(key, r);
@@ -2831,7 +2831,7 @@ function getAnchoredPosition(elem, {clientX, clientY}, viewport) {
     deltaX = ancestorRect.left + parseFloat(ancestorStyle.getPropertyValue('border-left-width'));
     deltaY = ancestorRect.top + parseFloat(ancestorStyle.getPropertyValue('border-top-width'));
   } else {
-    viewport = viewport || getViewport(win);
+    viewport ??= getViewport(win);
     deltaX = -viewport.scrollX;
     deltaY = -viewport.scrollY;
   }

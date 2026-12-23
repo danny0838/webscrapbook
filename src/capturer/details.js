@@ -22,7 +22,7 @@ async function init() {
       await Cache.remove(key);
       if (!data) { throw new Error(`Missing data for mission "${missionId}".`); }
       gTaskInfo = data.taskInfo;
-      gTaskInfo.options = gTaskInfo.options || {};
+      gTaskInfo.options ??= {};
       gIgnoreTitle = data.ignoreTitle;
       gUniquify = data.uniquify;
     }
