@@ -113,6 +113,7 @@ async function buildTest(target) {
     }
   }
 
+  console.log('Patching manifest.json for dev environment...');
   const src = path.join(srcDir, 'manifest.json');
   const data = JSON.parse(fs.readFileSync(src, 'utf8'));
   data.name += " (dev)";
