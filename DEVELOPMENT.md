@@ -16,9 +16,9 @@
 
 ### Automated tests
 
-* **Firefox**: Run `npm run dev && npm run test` to build and run tests.
+* **Firefox**: Run `npm run test` to build and run tests.
 
-* **Chromium**: Run `npm run dev:chromium && npm run test:chromium -- -e <path-to-cft>` to build and run tests for Chromium (where `<path-to-cft>` is the local path of **[Chrome for Testing](https://googlechromelabs.github.io/chrome-for-testing/)**, since standard Chrome does not support automation).
+* **Chromium**: Run `npm run test -- -b chromium -e <path-to-cft>` to build and run tests for Chromium (where `<path-to-cft>` is the local path of **[Chrome for Testing](https://googlechromelabs.github.io/chrome-for-testing/)**, since standard Chrome does not support automation).
 
 * **Node.js**: Run `npm run test:node` to run tests for shared modules in Node environment.
 
