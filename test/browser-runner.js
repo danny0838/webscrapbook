@@ -412,7 +412,7 @@ async function main() {
 
   if (args.values.help) {
     const usage = `\
-Usage: npm run test [-- [options ...]]
+Usage: node test/browser-runner.js [options ...]
 
 Options:
   -h, --help             Display usage help.

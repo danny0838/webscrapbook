@@ -4,9 +4,7 @@
   "type": "module",
   "scripts": {
     "lint": "eslint",
-    "test": "node test/browser-runner.js",
-    "test:chromium": "node test/browser-runner.js -b chromium",
-    "test:firefox": "node test/browser-runner.js -b firefox",
+    "test": "node test/run.js",
     "test:node": "mocha",
     "dev": "npm run dev:firefox",
     "dev:chromium": "node tools/build.js -t chromium -m dev",

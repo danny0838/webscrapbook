@@ -45,7 +45,7 @@ jobs:
           git diff --exit-code
 
   test:
-    name: Test ${{ matrix.browser }} ${{ matrix.version }}${{ format(matrix.build && ' ({0})' || '', matrix.build) }}${{ matrix.incognito && ' (incognito)' || '' }} on ${{ matrix.os }}
+    name: Test ${{ matrix.browser }} ${{ matrix.version }}${{ format(matrix.mv && ' (mv{0})' || '', matrix.mv) }}${{ matrix.incognito && ' (incognito)' || '' }} on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     continue-on-error: ${{ matrix.allow_failure || false }}
 
@@ -79,27 +79,27 @@ jobs:
           - os: windows-latest
             browser: chromium
             version: '149.0.7827.155'
-            build: chromium2
+            mv: 2
           - os: windows-latest
             browser: chromium
             version: '149.0.7827.155'
-            build: chromium2
+            mv: 2
             incognito: true
 
           # -- min major version of Chrome for Testing
           - os: windows-latest
             browser: chromium
             version: '113.0.5672.63'
-            build: chromium2
+            mv: 2
 
           - os: windows-latest
             browser: chromium
             version: '102.0.4983.1'
-            build: chromium2
+            mv: 2
           - os: windows-latest
             browser: chromium
             version: '87.0.4241.0'
-            build: chromium2
+            mv: 2
 
           # Firefox MV2
           - os: windows-latest
@@ -131,16 +131,16 @@ jobs:
           - os: windows-latest
             browser: firefox
             version: 'latest'
-            build: firefox3
+            mv: 3
           - os: windows-latest
             browser: firefox
             version: 'latest'
-            build: firefox3
+            mv: 3
             incognito: true
           - os: windows-latest
             browser: firefox
             version: '109.0'
-            build: firefox3
+            mv: 3
 
     steps:
       - name: Checkout code
@@ -305,34 +305,23 @@ jobs:
         run: |
           $browser = "${{ matrix.browser }}"
           $version = "${{ matrix.version }}"
+          $mv = "${{ matrix.mv }}"
+          $incognito = "${{ matrix.incognito }}"
+          $use = "${{ github.event_name == 'workflow_dispatch' && github.event.inputs.resources || '' }}"
           echo "browser: $browser"
           echo "version: $version"
-
-          $build = "${{ matrix.build }}"
-          if (-not $build) {
-            $build = if (
-              ($browser -eq "chromium") -and
-              ($version -ne "latest") -and
-              ([version]$version -lt [version]"102.0")
-            ) {
-              "chromium2"
-            } else {
-              $browser
-            }
-          }
-          echo "build: $build"
-
-          $incognito = "${{ matrix.incognito }}"
+          echo "mv: $mv"
           echo "incognito: $incognito"
-
-          $use = "${{ github.event_name == 'workflow_dispatch' && github.event.inputs.resources || '' }}"
           echo "use: $use"
+
+          $selection = @("-b", $browser)
+          if ($mv) {
+            $selection += "-m"
+            $selection += $mv
+          }
 
           $argsList = @()
           $argsList += "--verbose"
-
-          $argsList += "--browser"
-          $argsList += $browser
 
           if ($env:EXE_PATH) {
             $argsList += "--exe-path"
@@ -348,5 +337,4 @@ jobs:
             $argsList += $use
           }
 
-          npm run "dev:$build"
-          npm run test -- $argsList
+          npm run test -- $selection -- $argsList
