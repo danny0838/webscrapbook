@@ -4801,7 +4801,7 @@ Default3\
                         sinon.assert.calledWithExactly(spyRewrite, elem, 'srcdoc', null);
                       });
                     } else {
-                      it('should capture the content document and rewrite `src` for a headed document', async function () {
+                      $it.skipIf($.browserHeadless)('should capture the content document and rewrite `src` for a headed document', async function () {
                         var doc = await docFactory({attrs: {src: './page.html', srcdoc: '<img src="./green.bmp">'}});
                         var iDoc = doc.querySelector(tagName).contentDocument;
 
