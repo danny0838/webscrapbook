@@ -204,24 +204,7 @@ function stubServer(sandbox, {server = _server, bookId = '', books = {'': {confi
 }
 
 async function init() {
-  const config1 = await (async () => {
-    try {
-      const url = browser.runtime.getURL('test/config.json');
-      return await fetch(url).then(r => r.json());
-    } catch (ex) {
-      // pass
-    }
-  })();
-  const config2 = await (async () => {
-    try {
-      const url = browser.runtime.getURL('test/config.local.json');
-      return await fetch(url).then(r => r.json());
-    } catch (ex) {
-      // pass
-    }
-  })();
-
-  config = {...config1, ...config2};
+  config = await fetch(browser.runtime.getURL('test/config.json')).then(r => r.json()).catch(() => ({}));
   backend = `http://localhost${config["backend_port"] === 80 ? "" : ":" + config["backend_port"]}`;
   localhost = `http://localhost${config["server_port"] === 80 ? "" : ":" + config["server_port"]}`;
   localhost2 = `http://localhost${config["server_port2"] === 80 ? "" : ":" + config["server_port2"]}`;

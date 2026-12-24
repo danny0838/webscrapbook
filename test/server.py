@@ -220,12 +220,12 @@ def main():
     root = os.path.normpath(os.path.join(__file__, '..', '..'))
 
     # load config.json
-    config_file = os.path.join(root, 'src', 'test', 'config.json')
+    config_file = os.path.join(root, 'test', 'config.json')
     with open(config_file, encoding='UTF-8') as fh:
         config = json.load(fh)
 
     # load config.local.json if exist
-    config_file = os.path.join(root, 'src', 'test', 'config.local.json')
+    config_file = os.path.join(root, 'test', 'config.local.json')
     try:
         fh = open(config_file, encoding='UTF-8')
     except FileNotFoundError:
