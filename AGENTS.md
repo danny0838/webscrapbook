@@ -96,6 +96,7 @@ Run tests appropriate to the scope and impact of the changes.
   - `exe` is the full path of the browser executable, which will be passed to the test runner.
   - `driver` is the directory or the executable of the browser driver, and the directory will be prepended to the `PATH` env var of the test subprocess. Omit `driver` to let Selenium resolve one.
 - Run `npm run test -- -h` to list available options and the configured browser keys. `npm run test [-- [<runner-arg> ...] [-- [<tester-arg> ...]]]` internally invokes `test/run.js` that handles `<runner-arg>s` (like `-b`, `--mv`, `--no-build`) and forwards `<tester-arg>s` (like `-e`, `--headless`, `--incognito`, `--grep`) to the test runner `test/browser-runner.js`.
+- When running tests locally, prefer `--headless` to avoid interrupting the user. Run tests that require a headed browser (marked with `browserHeadless`) separately when necessary.
 - `test/external/` is a companion extension for external messaging tests, and `test/server.py` hosts fixture pages (under `test/t`) and PyWebScrapBook backend.
 
 ## Repository Conventions

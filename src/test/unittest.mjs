@@ -70,6 +70,16 @@ Object.defineProperties(MochaQuery, Object.getOwnPropertyDescriptors({
     Object.defineProperty(this, 'noExtensionChrome', {value});
     return value;
   },
+  get browserHeadless() {
+    // browser launched with the headless flag; tests requiring a visible
+    // window should skip when it is set. Absent (e.g. Node) means headed.
+    const value = new MochaQuery.Query(
+      globalThis.__TEST_BROWSER_HEADLESS__ === true,
+      'requires a headed browser',
+    );
+    Object.defineProperty(this, 'browserHeadless', {value});
+    return value;
+  },
   get noMultipleSelection() {
     // Not supported in Chromium.
     const value = this.noBrowser.condition ? this.noBrowser : new MochaQuery.Query(

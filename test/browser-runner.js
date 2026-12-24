@@ -306,7 +306,7 @@ async function runTestSuite({browserName, exePath, headless, incognito, grep, re
     }});
 
     // run tests
-    context = {driver, extensionUrl, config, grep, resources, reporter};
+    context = {driver, extensionUrl, config, grep, resources, browserHeadless: headless, reporter};
     const mocha = new Mocha({
       grep,
       reporter,

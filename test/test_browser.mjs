@@ -6,10 +6,10 @@ if (!testContext) {
 
 await buildAndRunTests(testContext);
 
-async function buildAndRunTests({driver, extensionUrl, grep, reporter}) {
+async function buildAndRunTests({driver, extensionUrl, grep, browserHeadless, reporter}) {
   const testPromises = new Map();
 
-  const testPath = `test/test.html?grep=${encodeURIComponent(grep)}`;
+  const testPath = `test/test.html?grep=${encodeURIComponent(grep)}${browserHeadless ? '&browserHeadless=1' : ''}`;
   await driver.get(`${extensionUrl}${testPath}`);
   await driver.wait(async () => {
     return await driver.executeScript(() => {
