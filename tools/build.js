@@ -124,6 +124,13 @@ async function buildTest(target) {
   }
 
   fs.writeFileSync(src, JSON.stringify(data, null, 2) + '\n');
+
+  // merge test config into the extension-readable location under src
+  console.log('Merging test configs into src/test/config.json for the extension...');
+  const configDir = path.join(ROOT, 'test');
+  const config = await fs.promises.readFile(path.join(configDir, 'config.json'), 'utf8').then(JSON.parse);
+  const config2 = await fs.promises.readFile(path.join(configDir, 'config.local.json'), 'utf8').catch(() => "{}").then(JSON.parse);
+  fs.writeFileSync(path.join(testDir, 'config.json'), JSON.stringify({...config, ...config2}, null, 2) + '\n');
 }
 
 async function dev(target) {

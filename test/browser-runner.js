@@ -292,21 +292,9 @@ async function runTestSuite({browserName, exePath, headless, incognito, grep, re
     const {driver: updatedDriver, extensionId, extensionUrl} = await loadExtensions({driver, browserName, incognito, manifest, options});
     driver = updatedDriver;
 
-    // load config
-    const config = (() => {
-      try {
-        return JSON.parse(fs.readFileSync(path.join(srcDir, "test", "config.json"), "utf8"));
-      } catch {
-        throw new Error("Unable to load test config.");
-      }
-    })();
-    const config2 = (() => {
-      try {
-        return JSON.parse(fs.readFileSync(path.join(srcDir, "test", "config.local.json"), "utf8"));
-      } catch {
-        // pass
-      }
-    })();
+    // load config: base is required, local is optional
+    const config = await fs.promises.readFile(path.join(rootDir, "config.json"), "utf8").then(JSON.parse);
+    const config2 = await fs.promises.readFile(path.join(rootDir, "config.local.json"), "utf8").catch(() => "{}").then(JSON.parse);
     Object.assign(config, config2);
 
     // set options

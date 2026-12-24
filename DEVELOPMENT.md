@@ -10,7 +10,7 @@
 
 4. Install [Python](https://www.python.org) ≥ 3.8 and [PyWebScrapBook](https://github.com/danny0838/PyWebScrapBook). (Optional, for e2e capture and backend tests)
 
-5. Copy `src/test/config.json` to `src/test/config.local.json` and edit it to make sure that `server_port`, `server_port2`, and `backend_port` are available (not used by other applications).
+5. Copy `test/config.json` to `test/config.local.json` and edit it to make sure that `server_port`, `server_port2`, and `backend_port` are available (not used by other applications).
 
 ## Tests
 

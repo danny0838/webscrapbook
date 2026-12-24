@@ -1,5 +1,5 @@
 # Configs
-/src/test/config.local.json
+/test/config.local.json
 
 # IDE - Node.js
 /node_modules/
@@ -11,5 +11,6 @@
 /src/manifest.json
 /src/content/index.js
 /src/content/index.js.map
+/src/test/config.json
 /test/external/manifest.json
 /dist/
