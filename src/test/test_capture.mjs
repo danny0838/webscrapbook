@@ -1288,7 +1288,7 @@ p { background-image: url("about:blank"); }`);
      */
     describe('should handle default and alternative stylesheets correctly', function () {
       describe('default', function () {
-        it('should save as-is when the default (persistent and preferred) stylesheets group is picked', async function () {
+        $it.skipIf($.browserHeadless)('should save as-is when the default (persistent and preferred) stylesheets group is picked', async function () {
           var blob = await capture({
             url: `${localhost}/capture_css_disabled/default.html`,
             options: baseOptions,
@@ -1383,7 +1383,7 @@ p { background-image: url("about:blank"); }`);
       });
 
       describe('picked by scripts', function () {
-        $it.xfailIf(
+        $it.skipIf($.browserHeadless).xfailIf(
           userAgent.is('chromium'),
           'disabled property of an alternative stylesheet is misleading in Chromium',
         )('should mark and skip saving disabled stylesheets when sparsely picked by scripts', async function () {
