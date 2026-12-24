@@ -18,6 +18,7 @@ import {escapeRegExp} from "../utils/common.mjs";
   const grep = query.get('grep');
   const fgrep = query.get('fgrep');
   const dryRun = Boolean(query.get('dryrun')) && !(grep || fgrep);
+  globalThis.__TEST_BROWSER_HEADLESS__ = Boolean(query.get('browserHeadless'));
   if (dryRun) {
     document.title = `(DRY-RUN) ${document.title}`;
   }
