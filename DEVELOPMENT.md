@@ -10,7 +10,7 @@
 
 4. Install [Python](https://www.python.org) ≥ 3.8 and [PyWebScrapBook](https://github.com/danny0838/PyWebScrapBook). (Optional, for e2e capture and backend tests)
 
-5. Copy `test/config.json` to `test/config.local.json` and edit it to make sure that `server_port`, `server_port2`, and `backend_port` are available (not used by other applications).
+5. Copy `test/config.json` to `test/config.local.json` and edit it to make sure that `server_port`, `server_port2`, and `backend_port` are available (not used by other applications). You can also register your locally installed browsers under `browsers` (see [Automated tests](#automated-tests)) so that you can select one by name instead of passing its path every time.
 
 ## Tests
 
@@ -18,11 +18,27 @@
 
 * **Firefox**: Run `npm run test` to build and run tests.
 
-* **Chromium**: Run `npm run test -- -b chromium -e <path-to-cft>` to build and run tests for Chromium (where `<path-to-cft>` is the local path of **[Chrome for Testing](https://googlechromelabs.github.io/chrome-for-testing/)**, since standard Chrome does not support automation).
+* **Chromium**: Run `npm run test -- -b chromium [-- -e <path-to-cft>]` to build and run tests for Chromium (where `<path-to-cft>` is the local path of **[Chrome for Testing](https://googlechromelabs.github.io/chrome-for-testing/)**, since standard Chrome does not support automation; alternatively, register a local "chromium" browser to provide the default).
 
 * **Node.js**: Run `npm run test:node` to run tests for shared modules in Node environment.
 
-> Check `npm run test -- -h` for more available test options.
+> A browser can also be selected by a key defined under `browsers` in `test/config.local.json` like:
+>
+> ```json
+> "browsers": {
+>   "fx-dev": {"browser": "firefox", "exe": "C:\\Program Files\\Firefox Developer Edition\\firefox.exe"}
+> }
+> ```
+>
+> They can also be "firefox" or "chromium" to override the default, like:
+>
+> ```json
+> "browsers": {
+>   "chromium": {"browser": "chromium", "exe": "C:\\...\\chrome.exe", "driver": "C:\\...\\chromedriver.exe"}
+> }
+> ```
+>
+> Check `npm run test -- -h` for more available test options and the configured browser keys.
 
 ### Manual tests
 

@@ -91,6 +91,8 @@ Run tests appropriate to the scope and impact of the changes.
 - `npm run test:node` — perform quick unit tests for common modules in Node.
 - `npm run test [-- -- [-e <firefox-exe>] [-g <filter-words>]]` — perform tests in Firefox.
 - `npm run test -- -b chromium -- -e <chromium-exe> [-g <filter-words>]` — perform tests in Chromium (standard Google Chrome does not support automation, provide a path to Chrome for Testing or portable Chromium instead).
+- `npm run test -- -b <key>` — run against a browser registered under `browsers` in `test/config(.local).json` as `{"<key>": {"browser": "firefox|chromium", "exe": "...", "driver": "..."}}`; the entry's exe is passed to the runner and its driver's directory is prepended to `PATH` (omit `driver` to let Selenium resolve one).
+- `run.js` handles options before `--` (`-b`, `--mv`, `--no-build`) and forwards options after `--` unchanged to the test runner; run `npm run test -- -h` to list the options and the configured browser keys.
 - If the required browser executable is unavailable, ask the user for an alternative executable path.
 - `test/external/` is a companion extension for external messaging tests, and `test/server.py` hosts fixture pages (under `test/t`) and PyWebScrapBook backend.
 
