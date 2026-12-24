@@ -81,11 +81,14 @@ async function buildAndRunTests({driver, extensionUrl, grep, browserHeadless, re
             return globalThis.__TEST_QUEUE__.splice(0, globalThis.__TEST_QUEUE__.length);
           });
 
+          let done = false;
           for (const result of newResults) {
-            if (result.done) { return; }
-            const {resolve} = testPromises.get(result.id);
-            resolve(result);
+            if (result.done) { done = true; break; }
+            // An unexpected id (e.g. a stray or unknown runnable) must not
+            // abort the loop, which would flush every later result as pending.
+            testPromises.get(result.id)?.resolve(result);
           }
+          if (done) { break; }
 
           await new Promise(resolve => setTimeout(resolve, POLL_INTERVAL));
         }

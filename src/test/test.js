@@ -104,9 +104,12 @@ import {escapeRegExp} from "../utils/common.mjs";
 
     const runner = mocha.run();
     const {EVENT_TEST_END, EVENT_TEST_FAIL, EVENT_HOOK_END, EVENT_RUN_END} = runner.constructor.constants;
+    // A retried runnable is re-created as a clone with a new id, so its final
+    // result must be reported under the original id to match the mirrored tree.
+    const originalId = (runnable) => runnable.retriedTest?.()?.id ?? runnable.id;
     runner.on(EVENT_TEST_END, (test) => {
       globalThis.__TEST_QUEUE__.push({
-        id: test.id,
+        id: originalId(test),
         state: test.state,
         ...(test.state === 'failed' && {error: {
           message: test.err.message,
@@ -117,7 +120,7 @@ import {escapeRegExp} from "../utils/common.mjs";
     runner.on(EVENT_TEST_FAIL, (test) => {
       if (test.type === "hook") {
         globalThis.__TEST_QUEUE__.push({
-          id: test.id,
+          id: originalId(test),
           state: test.state,
           ...(test.state === 'failed' && {error: {
             message: test.err.message,
@@ -128,7 +131,7 @@ import {escapeRegExp} from "../utils/common.mjs";
     });
     runner.on(EVENT_HOOK_END, (hook) => {
       globalThis.__TEST_QUEUE__.push({
-        id: hook.id,
+        id: originalId(hook),
         state: hook.state,
       });
     });
