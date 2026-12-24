@@ -90,8 +90,12 @@ Run tests appropriate to the scope and impact of the changes.
 
 - `npm run test:node` — perform quick unit tests for common modules in Node.
 - `npm run test [-- -- [-e <firefox-exe>] [-g <filter-words>]]` — perform tests in Firefox.
-- `npm run test -- -b chromium -- -e <chromium-exe> [-g <filter-words>]` — perform tests in Chromium (standard Google Chrome does not support automation, provide a path to Chrome for Testing or portable Chromium instead).
-- If the required browser executable is unavailable, ask the user for an alternative executable path.
+- `npm run test -- -b chromium -- -e <chromium-exe> [-g <filter-words>]` — perform tests in Chromium.
+- `npm run test -- -b <key>` — run against a browser registered under `browsers` in `test/config(.local).json` as `{"<key>": {"browser": "firefox|chromium", "exe": "...", "driver": "..."}}`.
+  - `<key>` is any string identifier, and can also be "firefox" or "chromium" to override the default behavior. As standard Google Chrome doesn't support automation, an overridden path to Chrome for Testing or portable Chromium is generally needed. Remind the user to do so as needed.
+  - `exe` is the full path of the browser executable, which will be passed to the test runner.
+  - `driver` is the directory or the executable of the browser driver, and the directory will be prepended to the `PATH` env var of the test subprocess. Omit `driver` to let Selenium resolve one.
+- Run `npm run test -- -h` to list available options and the configured browser keys. `npm run test [-- [<runner-arg> ...] [-- [<tester-arg> ...]]]` internally invokes `test/run.js` that handles `<runner-arg>s` (like `-b`, `--mv`, `--no-build`) and forwards `<tester-arg>s` (like `-e`, `--headless`, `--incognito`, `--grep`) to the test runner `test/browser-runner.js`.
 - `test/external/` is a companion extension for external messaging tests, and `test/server.py` hosts fixture pages (under `test/t`) and PyWebScrapBook backend.
 
 ## Repository Conventions
