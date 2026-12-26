@@ -141,22 +141,27 @@ async function loadExtensions({driver, browserName, incognito, manifest, options
     if (incognito) {
       const toggleIncognito = async (extensionId) => {
         await driver.get(`chrome://extensions/?id=${extensionId}`);
-        await driver.wait(() => driver.executeScript(() => {
+        const doToggle = (click = false) => driver.executeScript((click) => {
           try {
             const manager = document.querySelector('extensions-manager');
             const detailView = manager.shadowRoot.querySelector('extensions-detail-view');
             const incognitoItem = detailView.shadowRoot.querySelector('#allow-incognito');
             const toggle = incognitoItem.shadowRoot.querySelector('cr-toggle');
-            toggle.click();
-            return true;
+            const state = toggle.checked;
+            if (click && state === false) {
+              toggle.click();
+              return true;
+            }
+            return state;
           } catch {
-            return false;
+            return null;
           }
-        }), 10000);
+        }, click);
+        await driver.wait(() => doToggle(true), 10000);
+        await driver.wait(doToggle, 10000);
       };
       await toggleIncognito(extensionId);
       await toggleIncognito(extensionIdExt);
-      await driver.sleep(1000);
     }
 
     // restart the driver with tweaked arguments
