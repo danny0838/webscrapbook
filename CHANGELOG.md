@@ -3,6 +3,10 @@
 * Versions before 1.0 are in initial development. APIs are not stable for these versions, even a `y` version can involve a breaking change, and only partial notable changes are summarized in this document. See full commit history in the source repository for details.
 * Backend server requirement in this document refers to the version of [`webscrapbook` Python package](https://github.com/danny0838/pywebscrapbook) (or PyWebScrapBook).
 
+## [2.28.1] - 2026-12-26
+* Fixed an infinite looping issue when a capture savs to the scrapbook folder with a directory name with "%".
+* Removed the restriction of a downloaded filename with middle "~".
+
 ## [2.28.0] - 2026-12-21
 * Fixed an issue of leftover temporary downloaded files when the downloaded file is manually saved to another path.
 * Fixed an issue where the content is cleared when cancling the editing of an unstyled sticky note.
