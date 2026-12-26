@@ -305,8 +305,12 @@ class Capturer extends BaseCapturer {
               return true;
             }
 
-            const expectedPath = filename.split(/[/\\]/).reverse();
-            const actualPath = item.filename.split(/[/\\]/).reverse();
+            // Browsers may further clamp the downloaded filename, preprocess
+            // with a one-way clamper to avoid an infinite loop.
+            const clamper = (fn) => fn.replace(/%/g, '_');
+
+            const expectedPath = filename.split(/[/\\]/).map(clamper).reverse();
+            const actualPath = item.filename.split(/[/\\]/).map(clamper).reverse();
 
             removeDummyFile: {
               // A random temporarily OS or API issue may cause the file
