@@ -1155,9 +1155,10 @@ function validateFilename(filename, forceAscii) {
       .replace(/[:"?*\\/|<>]/g, "_")
       // downloads API restrictions
       .replace(/[\xAD\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF\uFFF9-\uFFFB\uFFFE\uFFFF\u{10FFFF}]+/gu, "")
-      // "~": not allowed in Chromium
+      // leading "~" or trailing "~" for directory are not allowed in Chromium
+      .replace(/^~/, "_").replace(/~$/, "_")
       // [\xA0\u2000-\u200A\u202F\u205F]: spaces, not allowed in Firefox
-      .replace(/[~\xA0\u2000-\u200A\u202F\u205F]/g, "_")
+      .replace(/[\xA0\u2000-\u200A\u202F\u205F]/g, "_")
       // Windows restrictions
       // - leading/trailing spaces and dots
       .replace(/^ +/, "").replace(/[. ]+$/, "").replace(/^\./, "_.")

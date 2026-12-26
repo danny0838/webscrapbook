@@ -321,10 +321,15 @@ describe('utils/common.mjs', function () {
         '_',
       );
 
-      // "~" not allowed by downloads.download() in Chromium
+      // leading or trailing "~" not allowed by downloads.download() in Chromium
+      // (trailing tested above)
       assert.strictEqual(
         utils.validateFilename('~filename'),
         '_filename',
+      );
+      assert.strictEqual(
+        utils.validateFilename('file~name'),
+        'file~name',
       );
 
       // [\xA0\u2000-\u200A\u202F\u205F]: spaces not allowed by downloads.download() in Firefox
