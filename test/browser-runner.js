@@ -1,4 +1,4 @@
-import fs from "fs";
+import fs from "fs/promises";
 import path from "path";
 import {tmpdir} from "os";
 import {fileURLToPath} from "url";
@@ -271,9 +271,9 @@ async function modifyOptions({driver, extensionUrl, options}) {
 }
 
 async function runTestSuite({browserName, exePath, headless, incognito, grep, resources, dryRun, reporter, keepOpen}) {
-  const manifest = JSON.parse(fs.readFileSync(path.join(srcDir, "manifest.json"), "utf8"));
+  const manifest = await fs.readFile(path.join(srcDir, "manifest.json"), "utf8").then(JSON.parse);
 
-  const profileDirectory = await fs.mkdtempSync(path.join(tmpdir(), "webscrapbook-tests-"));
+  const profileDirectory = await fs.mkdtemp(path.join(tmpdir(), "webscrapbook-tests-"));
 
   let serverController = null;
   let driver = null;
@@ -298,8 +298,8 @@ async function runTestSuite({browserName, exePath, headless, incognito, grep, re
     driver = updatedDriver;
 
     // load config: base is required, local is optional
-    const config = await fs.promises.readFile(path.join(rootDir, "config.json"), "utf8").then(JSON.parse);
-    const config2 = await fs.promises.readFile(path.join(rootDir, "config.local.json"), "utf8").catch(() => "{}").then(JSON.parse);
+    const config = await fs.readFile(path.join(rootDir, "config.json"), "utf8").then(JSON.parse);
+    const config2 = await fs.readFile(path.join(rootDir, "config.local.json"), "utf8").catch(() => "{}").then(JSON.parse);
     Object.assign(config, config2);
 
     // set options
@@ -353,7 +353,7 @@ async function runTestSuite({browserName, exePath, headless, incognito, grep, re
     }
 
     console.debug("Removing profile directory ...");
-    fs.rmSync(profileDirectory, {recursive: true, force: true});
+    await fs.rm(profileDirectory, {recursive: true, force: true});
 
     console.debug("Shutting down fixture server ...");
     if (serverController) {

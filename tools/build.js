@@ -1,4 +1,4 @@
-import fs from 'fs';
+import fs from 'fs/promises';
 import path from 'path';
 import {fileURLToPath} from 'url';
 import {parseArgs} from 'node:util';
@@ -18,24 +18,24 @@ async function build(target) {
   switch (target) {
     case 'firefox-mv3': {
       console.log('Building files for Firefox (MV3)...');
-      fs.copyFileSync(path.join(srcDir, 'manifest.firefox.json'), path.join(srcDir, 'manifest.json'));
+      await fs.copyFile(path.join(srcDir, 'manifest.firefox.json'), path.join(srcDir, 'manifest.json'));
       break;
     }
     case 'chromium':
     case 'chromium-mv3': {
       console.log('Building files for Chromium (MV3)...');
-      fs.copyFileSync(path.join(srcDir, 'manifest.chromium.json'), path.join(srcDir, 'manifest.json'));
+      await fs.copyFile(path.join(srcDir, 'manifest.chromium.json'), path.join(srcDir, 'manifest.json'));
       break;
     }
     case 'firefox':
     case 'firefox-mv2': {
       console.log('Building files for Firefox (MV2)...');
-      fs.copyFileSync(path.join(srcDir, 'manifest.firefox-mv2.json'), path.join(srcDir, 'manifest.json'));
+      await fs.copyFile(path.join(srcDir, 'manifest.firefox-mv2.json'), path.join(srcDir, 'manifest.json'));
       break;
     }
     case 'chromium-mv2': {
       console.log('Building files for Chromium (MV2)...');
-      fs.copyFileSync(path.join(srcDir, 'manifest.chromium-mv2.json'), path.join(srcDir, 'manifest.json'));
+      await fs.copyFile(path.join(srcDir, 'manifest.chromium-mv2.json'), path.join(srcDir, 'manifest.json'));
       break;
     }
     default: {
@@ -45,15 +45,15 @@ async function build(target) {
 
   // sync version to manifest files
   {
-    const version = JSON.parse(fs.readFileSync('package.json', 'utf8')).version;
+    const version = (await fs.readFile('package.json', 'utf8').then(JSON.parse)).version;
     for (const dst of globSync([
       path.join(srcDir, 'manifest.*.json'),
     ], {windowsPathsNoEscape: true})) {
-      const data = JSON.parse(fs.readFileSync(dst, 'utf8'));
+      const data = await fs.readFile(dst, 'utf8').then(JSON.parse);
       if (data.version !== version) {
         console.log(`Updating version for "${dst}" ...`);
         data.version = version;
-        fs.writeFileSync(dst, JSON.stringify(data, null, 2) + '\n');
+        await fs.writeFile(dst, JSON.stringify(data, null, 2) + '\n');
       }
     }
   }
@@ -88,24 +88,24 @@ async function buildTest(target) {
   switch (target) {
     case 'firefox-mv3': {
       console.log('Building test files for Firefox (MV3)...');
-      fs.copyFileSync(path.join(testExternalDir, 'manifest.firefox.json'), path.join(testExternalDir, 'manifest.json'));
+      await fs.copyFile(path.join(testExternalDir, 'manifest.firefox.json'), path.join(testExternalDir, 'manifest.json'));
       break;
     }
     case 'chromium':
     case 'chromium-mv3': {
       console.log('Building test files for Chromium (MV3)...');
-      fs.copyFileSync(path.join(testExternalDir, 'manifest.chromium.json'), path.join(testExternalDir, 'manifest.json'));
+      await fs.copyFile(path.join(testExternalDir, 'manifest.chromium.json'), path.join(testExternalDir, 'manifest.json'));
       break;
     }
     case 'firefox':
     case 'firefox-mv2': {
       console.log('Building test files for Firefox (MV2)...');
-      fs.copyFileSync(path.join(testExternalDir, 'manifest.firefox-mv2.json'), path.join(testExternalDir, 'manifest.json'));
+      await fs.copyFile(path.join(testExternalDir, 'manifest.firefox-mv2.json'), path.join(testExternalDir, 'manifest.json'));
       break;
     }
     case 'chromium-mv2': {
       console.log('Building test files for Chromium (MV2)...');
-      fs.copyFileSync(path.join(testExternalDir, 'manifest.chromium-mv2.json'), path.join(testExternalDir, 'manifest.json'));
+      await fs.copyFile(path.join(testExternalDir, 'manifest.chromium-mv2.json'), path.join(testExternalDir, 'manifest.json'));
       break;
     }
     default: {
@@ -115,7 +115,7 @@ async function buildTest(target) {
 
   console.log('Patching manifest.json for dev environment...');
   const src = path.join(srcDir, 'manifest.json');
-  const data = JSON.parse(fs.readFileSync(src, 'utf8'));
+  const data = await fs.readFile(src, 'utf8').then(JSON.parse);
   data.name += " (dev)";
   data.author = "test";
   data.permissions.push("management");
@@ -123,14 +123,14 @@ async function buildTest(target) {
     data.web_accessible_resources[0].use_dynamic_url = false;
   }
 
-  fs.writeFileSync(src, JSON.stringify(data, null, 2) + '\n');
+  await fs.writeFile(src, JSON.stringify(data, null, 2) + '\n');
 
   // merge test config into the extension-readable location under src
   console.log('Merging test configs into src/test/config.json for the extension...');
   const configDir = path.join(ROOT, 'test');
-  const config = await fs.promises.readFile(path.join(configDir, 'config.json'), 'utf8').then(JSON.parse);
-  const config2 = await fs.promises.readFile(path.join(configDir, 'config.local.json'), 'utf8').catch(() => "{}").then(JSON.parse);
-  fs.writeFileSync(path.join(testDir, 'config.json'), JSON.stringify({...config, ...config2}, null, 2) + '\n');
+  const config = await fs.readFile(path.join(configDir, 'config.json'), 'utf8').then(JSON.parse);
+  const config2 = await fs.readFile(path.join(configDir, 'config.local.json'), 'utf8').catch(() => "{}").then(JSON.parse);
+  await fs.writeFile(path.join(testDir, 'config.json'), JSON.stringify({...config, ...config2}, null, 2) + '\n');
 }
 
 async function dev(target) {
