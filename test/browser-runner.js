@@ -352,13 +352,22 @@ async function runTestSuite({browserName, exePath, headless, incognito, grep, re
       }
     }
 
-    console.debug("Removing profile directory ...");
-    await fs.rm(profileDirectory, {recursive: true, force: true});
-
-    console.debug("Shutting down fixture server ...");
     if (serverController) {
-      serverController.abort();
+      console.debug("Shutting down fixture server ...");
+      try {
+        serverController.abort();
+      } catch (ex) {
+        console.error("Unable to shut down server:", ex);
+      }
     }
+
+    console.debug("Removing profile directory ...");
+    await fs.rm(profileDirectory, {
+      recursive: true,
+      force: true,
+      maxRetries: 10,
+      retryDelay: 500,
+    });
   }
 
   return failed;
